@@ -1,0 +1,2056 @@
+📊 Initial CUDA memory: 139.28GB free / 139.80GB total
+⚠️  SeedVR2 optimizations check: SageAttention ❌ | Flash Attention ❌ | Triton ✅
+💡 Optional: pip install sageattention flash-attn
+🔧 Conv3d workaround active: PyTorch 2.11.0.dev20260211, cuDNN 91701 (fixing VAE 3x memory bug)
+ 
+ 
+   ███████╗███████╗███████╗██████╗ ██╗   ██╗██████╗     ██████╗       ███████╗
+   ██╔════╝██╔════╝██╔════╝██╔══██╗██║   ██║██╔══██╗    ╚════██╗      ██╔════╝
+   ███████╗█████╗  █████╗  ██║  ██║██║   ██║██████╔╝     █████╔╝      ███████╗
+   ╚════██║██╔══╝  ██╔══╝  ██║  ██║╚██╗ ██╔╝██╔══██╗    ██╔═══╝       ╚════██║
+   ███████║███████╗███████╗██████╔╝ ╚████╔╝ ██║  ██║    ███████╗  ██╗ ███████║
+   ╚══════╝╚══════╝╚══════╝╚═════╝   ╚═══╝  ╚═╝  ╚═╝    ╚══════╝  ╚═╝ ╚══════╝
+   💻 CLI · v2.5.24                           © ByteDance Seed · NumZ · AInVFX
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ 
+[16:59:11.362] ℹ️ OS: Ubuntu 24.04 | GPU: NVIDIA H200 (140GB)
+[16:59:11.362] ℹ️ Python: 3.13.12 | PyTorch: 2.11.0.dev20260211+cu130 | FlashAttn: ✗ | SageAttn: ✗ | Triton: ✓
+[16:59:11.362] ℹ️ CUDA: 13.0 | cuDNN: 91701
+[16:59:11.362]  
+[16:59:11.362] 🔧 Arguments:
+[16:59:11.362]    input: input_batch/
+[16:59:11.362]    output: None
+[16:59:11.362]    output_format: None
+[16:59:11.362]    video_backend: opencv
+[16:59:11.362]    use_10bit: False
+[16:59:11.362]    model_dir: None
+[16:59:11.362]    dit_model: seedvr2_ema_3b_fp8_e4m3fn.safetensors
+[16:59:11.362]    resolution: 1080
+[16:59:11.362]    max_resolution: 0
+[16:59:11.362]    batch_size: 81
+[16:59:11.362]    uniform_batch_size: True
+[16:59:11.362]    seed: 42
+[16:59:11.362]    skip_first_frames: 0
+[16:59:11.362]    load_cap: 0
+[16:59:11.362]    chunk_size: 0
+[16:59:11.362]    prepend_frames: 4
+[16:59:11.362]    temporal_overlap: 3
+[16:59:11.362]    color_correction: lab
+[16:59:11.362]    input_noise_scale: 0.0
+[16:59:11.362]    latent_noise_scale: 0.0
+[16:59:11.362]    cuda_device: 0,1,2,3,4,5,6,7
+[16:59:11.362]    dit_offload_device: none
+[16:59:11.362]    vae_offload_device: none
+[16:59:11.362]    tensor_offload_device: cpu
+[16:59:11.362]    blocks_to_swap: 0
+[16:59:11.362]    swap_io_components: False
+[16:59:11.362]    vae_encode_tiled: False
+[16:59:11.362]    vae_encode_tile_size: 1024
+[16:59:11.362]    vae_encode_tile_overlap: 128
+[16:59:11.362]    vae_decode_tiled: False
+[16:59:11.362]    vae_decode_tile_size: 1024
+[16:59:11.362]    vae_decode_tile_overlap: 128
+[16:59:11.362]    tile_debug: false
+[16:59:11.362]    attention_mode: sdpa
+[16:59:11.362]    compile_dit: True
+[16:59:11.362]    compile_vae: True
+[16:59:11.362]    compile_backend: inductor
+[16:59:11.362]    compile_mode: default
+[16:59:11.362]    compile_fullgraph: False
+[16:59:11.362]    compile_dynamic: False
+[16:59:11.362]    compile_dynamo_cache_size_limit: 64
+[16:59:11.362]    compile_dynamo_recompile_limit: 128
+[16:59:11.362]    cache_dit: True
+[16:59:11.362]    cache_vae: True
+[16:59:11.362]    debug: True
+[16:59:11.362] 💾 DiT caching enabled: Using default system memory (CPU) for offload. Set --dit_offload_device explicitly to use a different device.
+[16:59:11.362] 💾 VAE caching enabled: Using default system memory (CPU) for offload. Set --vae_offload_device explicitly to use a different device.
+[16:59:11.362] 🖥️ CUDA_VISIBLE_DEVICES: Not set (all)
+[16:59:11.362] 🖥️ torch.cuda.device_count(): 8
+[16:59:11.362] 🖥️ Using device index 0 inside script (mapped to selected GPU)
+[16:59:11.362] 🖥️ Using devices: ['0', '1', '2', '3', '4', '5', '6', '7']
+[16:59:11.363] 🔧 DiT model found: ./models/SEEDVR2/seedvr2_ema_3b_fp8_e4m3fn.safetensors
+[16:59:11.363] 🔧 DiT model already validated (cache): ./models/SEEDVR2/seedvr2_ema_3b_fp8_e4m3fn.safetensors
+[16:59:11.363] 🔧 VAE model found: ./models/SEEDVR2/ema_vae_fp16.safetensors
+[16:59:11.363] 🔧 VAE model already validated (cache): ./models/SEEDVR2/ema_vae_fp16.safetensors
+[16:59:11.364] 📂 Found 3 media files to process
+[16:59:11.364] ⚠️ [WARNING] Model caching requires streaming mode (--chunk_size > 0) for multi-GPU. Disabling caching for this run.
+[16:59:11.364] 🎬 Processing file 1/3
+[16:59:11.364] 🎬 Processing video: 1_007.mp4
+[16:59:11.364] ℹ️   Auto-detected output format: mp4
+[16:59:11.382] ℹ️ Video info: 249 frames, 1280x704, 25.00 FPS
+📊 Initial CUDA memory: 139.29GB free / 139.80GB total
+📊 Initial CUDA memory: 139.29GB free / 139.80GB total
+📊 Initial CUDA memory: 139.29GB free / 139.80GB total
+📊 Initial CUDA memory: 139.29GB free / 139.80GB total
+📊 Initial CUDA memory: 139.29GB free / 139.80GB total
+📊 Initial CUDA memory: 133.62GB free / 139.80GB total
+📊 Initial CUDA memory: 138.57GB free / 139.80GB total
+📊 Initial CUDA memory: 139.29GB free / 139.80GB total
+[16:59:20.060] 🎬 GPU 2: frames 63-97 (34 frames, chunks of 34)
+[16:59:20.188] 🎬 GPU 7: frames 218-249 (31 frames, chunks of 31)
+[16:59:20.537] 🎬 GPU 1: frames 32-66 (34 frames, chunks of 34)
+[16:59:20.617] 🔧 Generation context initialized: DiT=cuda:0, VAE=cuda:0, Offload=[Tensor offload=cpu], LOCAL_RANK=0
+[16:59:20.617] 🎯 Unified compute dtype: torch.bfloat16 across entire pipeline for maximum performance
+[16:59:20.617] 🏃 Configuring inference runner...
+[16:59:20.617] 🏃 Creating new runner: DiT=seedvr2_ema_3b_fp8_e4m3fn.safetensors, VAE=ema_vae_fp16.safetensors
+[16:59:20.628] 🎬 GPU 5: frames 156-190 (34 frames, chunks of 34)
+[16:59:20.647] 🚀 Creating DiT model structure on meta device
+[16:59:20.673] 🔧 Generation context initialized: DiT=cuda:0, VAE=cuda:0, Offload=[Tensor offload=cpu], LOCAL_RANK=0
+[16:59:20.673] 🎯 Unified compute dtype: torch.bfloat16 across entire pipeline for maximum performance
+[16:59:20.673] 🏃 Configuring inference runner...
+[16:59:20.673] 🏃 Creating new runner: DiT=seedvr2_ema_3b_fp8_e4m3fn.safetensors, VAE=ema_vae_fp16.safetensors
+[16:59:20.695] 🚀 Creating DiT model structure on meta device
+[16:59:20.708] 🎬 GPU 0: frames 0-35 (35 frames, chunks of 35)
+[16:59:20.790] 🎨 Creating VAE model structure on meta device
+[16:59:20.806] 🎨 Creating VAE model structure on meta device
+[16:59:20.836] 🎬 GPU 6: frames 187-221 (34 frames, chunks of 34)
+[16:59:20.862] 🎨 VAE downsample factors configured (spatial: 8x, temporal: 4x)
+[16:59:20.864] 🔄 Moving text_pos_embeds from CPU to CUDA:0 (DiT inference)
+[16:59:20.865] 🔄 Moving text_neg_embeds from CPU to CUDA:0 (DiT inference)
+[16:59:20.865] 🚀 Loaded text embeddings for DiT
+[16:59:20.865] 🔧   Initializing video transformation pipeline for 1080px (shortest edge)
+[16:59:20.869] 🎨 VAE downsample factors configured (spatial: 8x, temporal: 4x)
+[16:59:20.872] 🔄 Moving text_pos_embeds from CPU to CUDA:0 (DiT inference)
+[16:59:20.872] 🔄 Moving text_neg_embeds from CPU to CUDA:0 (DiT inference)
+[16:59:20.872] 🚀 Loaded text embeddings for DiT
+[16:59:20.873] 🔧   Initializing video transformation pipeline for 1080px (shortest edge)
+[16:59:20.890] 🎬 GPU 4: frames 125-159 (34 frames, chunks of 34)
+[16:59:21.082] 🎬 GPU 3: frames 94-128 (34 frames, chunks of 34)
+[16:59:21.120] 🔧 Generation context initialized: DiT=cuda:0, VAE=cuda:0, Offload=[Tensor offload=cpu], LOCAL_RANK=0
+[16:59:21.120] 🎯 Unified compute dtype: torch.bfloat16 across entire pipeline for maximum performance
+[16:59:21.120] 🏃 Configuring inference runner...
+[16:59:21.120] 🏃 Creating new runner: DiT=seedvr2_ema_3b_fp8_e4m3fn.safetensors, VAE=ema_vae_fp16.safetensors
+[16:59:21.123] 🔧   Target dimensions: 1962x1080 (padded to 1968x1088 for processing)
+[16:59:21.130]  
+[16:59:21.130] 🎬 Starting upscaling generation...
+[16:59:21.131] 🎬   Input: 31 frames, 1280x704px → Padded: 1968x1088px → Output: 1962x1080px (shortest edge: 1080px)
+[16:59:21.131] 🎬   Batch size: 81 (uniform), Temporal overlap: 3, Seed: 42, Channels: RGB
+[16:59:21.131]  
+[16:59:21.131]  ━━━━━━━━ Phase 1: VAE encoding ━━━━━━━━
+[16:59:21.132] ♻️ Reusing pre-initialized video transformation pipeline
+[16:59:21.132]  
+[16:59:21.132] 💡 Tip: For 31 frames, batch_size=29 matches video length optimally
+[16:59:21.132] 💡   Matching batch_size to shot length improves temporal coherence
+[16:59:21.132]  
+[16:59:21.133] 🎨 Materializing VAE weights to CUDA:0: ./models/SEEDVR2/ema_vae_fp16.safetensors
+[16:59:21.156] 🚀 Creating DiT model structure on meta device
+[16:59:21.188] 🔧   Target dimensions: 1962x1080 (padded to 1968x1088 for processing)
+[16:59:21.194]  
+[16:59:21.194] 🎬 Starting upscaling generation...
+[16:59:21.194] 🎬   Input: 34 frames, 1280x704px → Padded: 1968x1088px → Output: 1962x1080px (shortest edge: 1080px)
+[16:59:21.194] 🎬   Batch size: 81 (uniform), Temporal overlap: 3, Seed: 42, Channels: RGB
+[16:59:21.194]  
+[16:59:21.194]  ━━━━━━━━ Phase 1: VAE encoding ━━━━━━━━
+[16:59:21.194] ♻️ Reusing pre-initialized video transformation pipeline
+[16:59:21.194]  
+[16:59:21.194] 💡 Tip: For 34 frames, batch_size=33 matches video length optimally
+[16:59:21.194] 💡   Matching batch_size to shot length improves temporal coherence
+[16:59:21.194]  
+[16:59:21.194] 🎨 Materializing VAE weights to CUDA:0: ./models/SEEDVR2/ema_vae_fp16.safetensors
+[16:59:21.253] 🎯 Converting VAE weights to torch.bfloat16 during loading
+[16:59:21.274] 🎨 Materializing VAE: 250 parameters, 478.07MB total
+[16:59:21.278] 🎨 VAE materialized directly from meta with loaded weights
+[16:59:21.278] 🎨 VAE model set to eval mode (gradients disabled)
+[16:59:21.280] 🎨 Configuring VAE causal slicing for temporal processing
+[16:59:21.280] 🎨 Configuring VAE memory limits for causal convolutions
+[16:59:21.281] 🔧 Configuring torch.compile for VAE submodules...
+[16:59:21.281] 🔧   Backend: inductor | Mode: default | Fullgraph: False | Dynamic: False
+[16:59:21.281] 🔧   Dynamo cache_size_limit: 64 | recompile_limit: 128
+[16:59:21.281] ✅   torch._dynamo configured successfully
+[16:59:21.281] 🎨 Creating VAE model structure on meta device
+[16:59:21.310] 🎯 Converting VAE weights to torch.bfloat16 during loading
+[16:59:21.330] 🎨 Materializing VAE: 250 parameters, 478.07MB total
+[16:59:21.334] 🎨 VAE materialized directly from meta with loaded weights
+[16:59:21.335] 🎨 VAE model set to eval mode (gradients disabled)
+[16:59:21.336] 🎨 Configuring VAE causal slicing for temporal processing
+[16:59:21.337] 🎨 Configuring VAE memory limits for causal convolutions
+[16:59:21.337] 🔧 Configuring torch.compile for VAE submodules...
+[16:59:21.337] 🔧   Backend: inductor | Mode: default | Fullgraph: False | Dynamic: False
+[16:59:21.337] 🔧   Dynamo cache_size_limit: 64 | recompile_limit: 128
+[16:59:21.337] ✅   torch._dynamo configured successfully
+[16:59:21.337] 🎨 VAE downsample factors configured (spatial: 8x, temporal: 4x)
+[16:59:21.340] 🔄 Moving text_pos_embeds from CPU to CUDA:0 (DiT inference)
+[16:59:21.340] 🔄 Moving text_neg_embeds from CPU to CUDA:0 (DiT inference)
+[16:59:21.340] 🚀 Loaded text embeddings for DiT
+[16:59:21.340] 🔧   Initializing video transformation pipeline for 1080px (shortest edge)
+[16:59:21.346] 🔧 Generation context initialized: DiT=cuda:0, VAE=cuda:0, Offload=[Tensor offload=cpu], LOCAL_RANK=0
+[16:59:21.346] 🎯 Unified compute dtype: torch.bfloat16 across entire pipeline for maximum performance
+[16:59:21.347] 🏃 Configuring inference runner...
+[16:59:21.347] 🏃 Creating new runner: DiT=seedvr2_ema_3b_fp8_e4m3fn.safetensors, VAE=ema_vae_fp16.safetensors
+[16:59:21.394] 🚀 Creating DiT model structure on meta device
+[16:59:21.512] 🔧 Generation context initialized: DiT=cuda:0, VAE=cuda:0, Offload=[Tensor offload=cpu], LOCAL_RANK=0
+[16:59:21.512] 🎯 Unified compute dtype: torch.bfloat16 across entire pipeline for maximum performance
+[16:59:21.512] 🏃 Configuring inference runner...
+[16:59:21.512] 🏃 Creating new runner: DiT=seedvr2_ema_3b_fp8_e4m3fn.safetensors, VAE=ema_vae_fp16.safetensors
+[16:59:21.520] 🔧 Generation context initialized: DiT=cuda:0, VAE=cuda:0, Offload=[Tensor offload=cpu], LOCAL_RANK=0
+[16:59:21.520] 🎯 Unified compute dtype: torch.bfloat16 across entire pipeline for maximum performance
+[16:59:21.520] 🏃 Configuring inference runner...
+[16:59:21.520] 🏃 Creating new runner: DiT=seedvr2_ema_3b_fp8_e4m3fn.safetensors, VAE=ema_vae_fp16.safetensors
+[16:59:21.533] 🎨 Creating VAE model structure on meta device
+[16:59:21.542] 🚀 Creating DiT model structure on meta device
+[16:59:21.555] 🚀 Creating DiT model structure on meta device
+[16:59:21.556] 🔧 Generation context initialized: DiT=cuda:0, VAE=cuda:0, Offload=[Tensor offload=cpu], LOCAL_RANK=0
+[16:59:21.556] 🎯 Unified compute dtype: torch.bfloat16 across entire pipeline for maximum performance
+[16:59:21.556] 🏃 Configuring inference runner...
+[16:59:21.556] 🏃 Creating new runner: DiT=seedvr2_ema_3b_fp8_e4m3fn.safetensors, VAE=ema_vae_fp16.safetensors
+[16:59:21.582] 🚀 Creating DiT model structure on meta device
+[16:59:21.614] 🔧   Target dimensions: 1962x1080 (padded to 1968x1088 for processing)
+[16:59:21.620]  
+[16:59:21.620] 🎬 Starting upscaling generation...
+[16:59:21.620] 🎬   Input: 34 frames, 1280x704px → Padded: 1968x1088px → Output: 1962x1080px (shortest edge: 1080px)
+[16:59:21.620] 🎬   Batch size: 81 (uniform), Temporal overlap: 3, Seed: 42, Channels: RGB
+[16:59:21.620]  
+[16:59:21.620]  ━━━━━━━━ Phase 1: VAE encoding ━━━━━━━━
+[16:59:21.620] ♻️ Reusing pre-initialized video transformation pipeline
+[16:59:21.620]  
+[16:59:21.620] 💡 Tip: For 34 frames, batch_size=33 matches video length optimally
+[16:59:21.620] 💡   Matching batch_size to shot length improves temporal coherence
+[16:59:21.620]  
+[16:59:21.620] 🎨 VAE downsample factors configured (spatial: 8x, temporal: 4x)
+[16:59:21.620] 🎨 Materializing VAE weights to CUDA:0: ./models/SEEDVR2/ema_vae_fp16.safetensors
+[16:59:21.623] 🔄 Moving text_pos_embeds from CPU to CUDA:0 (DiT inference)
+[16:59:21.623] 🔄 Moving text_neg_embeds from CPU to CUDA:0 (DiT inference)
+[16:59:21.624] 🚀 Loaded text embeddings for DiT
+[16:59:21.624] 📹   Prepending 4 reversed frames to reduce start artifacts
+[16:59:21.651] 🎨 Creating VAE model structure on meta device
+[16:59:21.656] 🔧   Initializing video transformation pipeline for 1080px (shortest edge)
+[16:59:21.686] 🎨 Creating VAE model structure on meta device
+[16:59:21.705] 🎨 VAE downsample factors configured (spatial: 8x, temporal: 4x)
+[16:59:21.708] 🔄 Moving text_pos_embeds from CPU to CUDA:0 (DiT inference)
+[16:59:21.708] 🔄 Moving text_neg_embeds from CPU to CUDA:0 (DiT inference)
+[16:59:21.708] 🚀 Loaded text embeddings for DiT
+[16:59:21.709] 🔧   Initializing video transformation pipeline for 1080px (shortest edge)
+[16:59:21.711] 🎨 Creating VAE model structure on meta device
+[16:59:21.745] 🎯 Converting VAE weights to torch.bfloat16 during loading
+[16:59:21.757] 🎨 VAE downsample factors configured (spatial: 8x, temporal: 4x)
+[16:59:21.769] 🔄 Moving text_pos_embeds from CPU to CUDA:0 (DiT inference)
+[16:59:21.769] 🔄 Moving text_neg_embeds from CPU to CUDA:0 (DiT inference)
+[16:59:21.770] 🚀 Loaded text embeddings for DiT
+[16:59:21.770] 🔧   Initializing video transformation pipeline for 1080px (shortest edge)
+[16:59:21.784] 🎨 VAE downsample factors configured (spatial: 8x, temporal: 4x)
+[16:59:21.786] 🔄 Moving text_pos_embeds from CPU to CUDA:0 (DiT inference)
+[16:59:21.787] 🔄 Moving text_neg_embeds from CPU to CUDA:0 (DiT inference)
+[16:59:21.787] 🚀 Loaded text embeddings for DiT
+[16:59:21.787] 🔧   Initializing video transformation pipeline for 1080px (shortest edge)
+[16:59:21.820] 🎨 Materializing VAE: 250 parameters, 478.07MB total
+[16:59:21.827] 🎨 VAE materialized directly from meta with loaded weights
+[16:59:21.828] 🎨 VAE model set to eval mode (gradients disabled)
+[16:59:21.829] 🎨 Configuring VAE causal slicing for temporal processing
+[16:59:21.830] 🎨 Configuring VAE memory limits for causal convolutions
+[16:59:21.831] 🔧 Configuring torch.compile for VAE submodules...
+[16:59:21.831] 🔧   Backend: inductor | Mode: default | Fullgraph: False | Dynamic: False
+[16:59:21.831] 🔧   Dynamo cache_size_limit: 64 | recompile_limit: 128
+[16:59:21.831] ✅   torch._dynamo configured successfully
+[16:59:21.844] 🔧 Generation context initialized: DiT=cuda:0, VAE=cuda:0, Offload=[Tensor offload=cpu], LOCAL_RANK=0
+[16:59:21.844] 🎯 Unified compute dtype: torch.bfloat16 across entire pipeline for maximum performance
+[16:59:21.844] 🏃 Configuring inference runner...
+[16:59:21.844] 🏃 Creating new runner: DiT=seedvr2_ema_3b_fp8_e4m3fn.safetensors, VAE=ema_vae_fp16.safetensors
+[16:59:21.886] 🚀 Creating DiT model structure on meta device
+[16:59:21.954] 🔧   Target dimensions: 1962x1080 (padded to 1968x1088 for processing)
+[16:59:21.971]  
+[16:59:21.972] 🎬 Starting upscaling generation...
+[16:59:21.972] 🎬   Input: 35 frames, 1280x704px → Padded: 1968x1088px → Output: 1962x1080px (shortest edge: 1080px)
+[16:59:21.972] 🎬   Batch size: 81 (uniform), Prepend frames: 4, Temporal overlap: 3, Seed: 42, Channels: RGB
+[16:59:21.972]  
+[16:59:21.973]  ━━━━━━━━ Phase 1: VAE encoding ━━━━━━━━
+[16:59:21.973] ♻️ Reusing pre-initialized video transformation pipeline
+[16:59:21.973]  
+[16:59:21.973] 💡 Tip: For 39 frames, batch_size=37 matches video length optimally
+[16:59:21.973] 💡   Matching batch_size to shot length improves temporal coherence
+[16:59:21.973]  
+[16:59:21.974] 🎨 Materializing VAE weights to CUDA:0: ./models/SEEDVR2/ema_vae_fp16.safetensors
+[16:59:21.985] ✅   VAE encoder found and added to compilation queue
+[16:59:21.988] ✅   VAE decoder found and added to compilation queue
+[16:59:21.988] ℹ️   Actual compilation will happen on first batch (expect initial delay, then speedup)
+[16:59:21.989] 🎯 Model precision: VAE=torch.bfloat16, compute=torch.bfloat16
+[16:59:21.991] 🎨 Using seed: 1000042 (VAE uses seed+1000000 for deterministic sampling)
+[16:59:21.991] 🔄 VAE already on CUDA:0, skipping movement
+[16:59:21.996] 📊 After VAE loading for encoding:
+[16:59:21.996] 📊   [VRAM] 0.50GB allocated / 0.53GB reserved / Peak: 0.51GB / 132.86GB free / 139.80GB total
+[16:59:21.996] 📊   [RAM] 1.44GB process / 173.05GB others / 1840.86GB free / 2015.35GB total
+[16:59:21.996] 📊 Resetting VRAM peak memory statistics
+[16:59:21.997] 🎨 Encoding batch 1/1
+[16:59:21.997] 📹   Sequence of 31 frames
+[16:59:21.997] 📹   Padding batch: 50 frames added (31 → 81) for uniform batches
+[16:59:22.055] 🎨 Creating VAE model structure on meta device
+[16:59:22.081] ✅   VAE encoder found and added to compilation queue
+[16:59:22.084] ✅   VAE decoder found and added to compilation queue
+[16:59:22.087] ℹ️   Actual compilation will happen on first batch (expect initial delay, then speedup)
+[16:59:22.088] 🎯 Model precision: VAE=torch.bfloat16, compute=torch.bfloat16
+[16:59:22.090] 🎨 Using seed: 1000042 (VAE uses seed+1000000 for deterministic sampling)
+[16:59:22.091] 🔄 VAE already on CUDA:0, skipping movement
+[16:59:22.093] 📊 After VAE loading for encoding:
+[16:59:22.093] 📊   [VRAM] 0.50GB allocated / 0.53GB reserved / Peak: 0.51GB / 132.86GB free / 139.80GB total
+[16:59:22.093] 📊   [RAM] 1.50GB process / 173.41GB others / 1840.45GB free / 2015.35GB total
+[16:59:22.093] 📊 Resetting VRAM peak memory statistics
+[16:59:22.094] 🎨 Encoding batch 1/1
+[16:59:22.094] 📹   Sequence of 34 frames
+[16:59:22.094] 📹   Padding batch: 47 frames added (34 → 81) for uniform batches
+[16:59:22.112] 🎨 VAE downsample factors configured (spatial: 8x, temporal: 4x)
+[16:59:22.115] 🔄 Moving text_pos_embeds from CPU to CUDA:0 (DiT inference)
+[16:59:22.116] 🔄 Moving text_neg_embeds from CPU to CUDA:0 (DiT inference)
+[16:59:22.116] 🚀 Loaded text embeddings for DiT
+[16:59:22.116] 🔧   Initializing video transformation pipeline for 1080px (shortest edge)
+[16:59:22.151] 🎯 Converting VAE weights to torch.bfloat16 during loading
+[16:59:22.166] 🔧   Target dimensions: 1962x1080 (padded to 1968x1088 for processing)
+[16:59:22.175]  
+[16:59:22.175] 🎬 Starting upscaling generation...
+[16:59:22.175] 🎬   Input: 34 frames, 1280x704px → Padded: 1968x1088px → Output: 1962x1080px (shortest edge: 1080px)
+[16:59:22.175] 🎬   Batch size: 81 (uniform), Temporal overlap: 3, Seed: 42, Channels: RGB
+[16:59:22.175]  
+[16:59:22.175]  ━━━━━━━━ Phase 1: VAE encoding ━━━━━━━━
+[16:59:22.175] ♻️ Reusing pre-initialized video transformation pipeline
+[16:59:22.175]  
+[16:59:22.175] 💡 Tip: For 34 frames, batch_size=33 matches video length optimally
+[16:59:22.175] 💡   Matching batch_size to shot length improves temporal coherence
+[16:59:22.175]  
+[16:59:22.175] 🎨 Materializing VAE weights to CUDA:0: ./models/SEEDVR2/ema_vae_fp16.safetensors
+[16:59:22.176] 🎨 Materializing VAE: 250 parameters, 478.07MB total
+[16:59:22.180] 🎨 VAE materialized directly from meta with loaded weights
+[16:59:22.180] 🎨 VAE model set to eval mode (gradients disabled)
+[16:59:22.181] 🎨 Configuring VAE causal slicing for temporal processing
+[16:59:22.182] 🎨 Configuring VAE memory limits for causal convolutions
+[16:59:22.182] 🔧 Configuring torch.compile for VAE submodules...
+[16:59:22.182] 🔧   Backend: inductor | Mode: default | Fullgraph: False | Dynamic: False
+[16:59:22.182] 🔧   Dynamo cache_size_limit: 64 | recompile_limit: 128
+[16:59:22.182] ✅   torch._dynamo configured successfully
+[16:59:22.219] 🔄   Moving video_batch_1 from CPU to CUDA:0, torch.float16 → torch.bfloat16 (VAE encoding)
+[16:59:22.257] 🔧   Target dimensions: 1962x1080 (padded to 1968x1088 for processing)
+[16:59:22.270] 🔧   Target dimensions: 1962x1080 (padded to 1968x1088 for processing)
+[16:59:22.270]  
+[16:59:22.270] 🎬 Starting upscaling generation...
+[16:59:22.270] 🎬   Input: 34 frames, 1280x704px → Padded: 1968x1088px → Output: 1962x1080px (shortest edge: 1080px)
+[16:59:22.270] 🎬   Batch size: 81 (uniform), Temporal overlap: 3, Seed: 42, Channels: RGB
+[16:59:22.270]  
+[16:59:22.270]  ━━━━━━━━ Phase 1: VAE encoding ━━━━━━━━
+[16:59:22.270] ♻️ Reusing pre-initialized video transformation pipeline
+[16:59:22.270]  
+[16:59:22.270] 💡 Tip: For 34 frames, batch_size=33 matches video length optimally
+[16:59:22.270] 💡   Matching batch_size to shot length improves temporal coherence
+[16:59:22.270]  
+[16:59:22.271] 🎨 Materializing VAE weights to CUDA:0: ./models/SEEDVR2/ema_vae_fp16.safetensors
+[16:59:22.277]  
+[16:59:22.277] 🎬 Starting upscaling generation...
+[16:59:22.277] 🎬   Input: 34 frames, 1280x704px → Padded: 1968x1088px → Output: 1962x1080px (shortest edge: 1080px)
+[16:59:22.277] 🎬   Batch size: 81 (uniform), Temporal overlap: 3, Seed: 42, Channels: RGB
+[16:59:22.277]  
+[16:59:22.277]  ━━━━━━━━ Phase 1: VAE encoding ━━━━━━━━
+[16:59:22.277] ♻️ Reusing pre-initialized video transformation pipeline
+[16:59:22.277]  
+[16:59:22.277] 💡 Tip: For 34 frames, batch_size=33 matches video length optimally
+[16:59:22.277] 💡   Matching batch_size to shot length improves temporal coherence
+[16:59:22.277]  
+[16:59:22.277] 🎨 Materializing VAE weights to CUDA:0: ./models/SEEDVR2/ema_vae_fp16.safetensors
+[16:59:22.319] 🔄   Moving video_batch_1 from CPU to CUDA:0, torch.float16 → torch.bfloat16 (VAE encoding)
+[16:59:22.337] 🎯 Converting VAE weights to torch.bfloat16 during loading
+[16:59:22.359] 🎨 Materializing VAE: 250 parameters, 478.07MB total
+[16:59:22.364] 🎨 VAE materialized directly from meta with loaded weights
+[16:59:22.365] 🎨 VAE model set to eval mode (gradients disabled)
+[16:59:22.367] 🎨 Configuring VAE causal slicing for temporal processing
+[16:59:22.367] 🎨 Configuring VAE memory limits for causal convolutions
+[16:59:22.368] 🔧 Configuring torch.compile for VAE submodules...
+[16:59:22.368] 🔧   Backend: inductor | Mode: default | Fullgraph: False | Dynamic: False
+[16:59:22.368] 🔧   Dynamo cache_size_limit: 64 | recompile_limit: 128
+[16:59:22.368] ✅   torch._dynamo configured successfully
+[16:59:22.429] 🎯 Converting VAE weights to torch.bfloat16 during loading
+[16:59:22.450] 🔧   Target dimensions: 1962x1080 (padded to 1968x1088 for processing)
+[16:59:22.454] 🎨 Materializing VAE: 250 parameters, 478.07MB total
+[16:59:22.459]  
+[16:59:22.459] 🎬 Starting upscaling generation...
+[16:59:22.459] 🎬   Input: 34 frames, 1280x704px → Padded: 1968x1088px → Output: 1962x1080px (shortest edge: 1080px)
+[16:59:22.459] 🎬   Batch size: 81 (uniform), Temporal overlap: 3, Seed: 42, Channels: RGB
+[16:59:22.459]  
+[16:59:22.459]  ━━━━━━━━ Phase 1: VAE encoding ━━━━━━━━
+[16:59:22.459] ♻️ Reusing pre-initialized video transformation pipeline
+[16:59:22.459]  
+[16:59:22.459] 💡 Tip: For 34 frames, batch_size=33 matches video length optimally
+[16:59:22.459] 💡   Matching batch_size to shot length improves temporal coherence
+[16:59:22.459]  
+[16:59:22.459] 🎨 Materializing VAE weights to CUDA:0: ./models/SEEDVR2/ema_vae_fp16.safetensors
+[16:59:22.460] 🎨 VAE materialized directly from meta with loaded weights
+[16:59:22.461] 🎨 VAE model set to eval mode (gradients disabled)
+[16:59:22.462] 🎨 Configuring VAE causal slicing for temporal processing
+[16:59:22.462] 🎨 Configuring VAE memory limits for causal convolutions
+[16:59:22.463] 🔧 Configuring torch.compile for VAE submodules...
+[16:59:22.463] 🔧   Backend: inductor | Mode: default | Fullgraph: False | Dynamic: False
+[16:59:22.463] 🔧   Dynamo cache_size_limit: 64 | recompile_limit: 128
+[16:59:22.463] ✅   torch._dynamo configured successfully
+[16:59:22.464] 🎯 Converting VAE weights to torch.bfloat16 during loading
+[16:59:22.484] 🎨 Materializing VAE: 250 parameters, 478.07MB total
+[16:59:22.489] 🎨 VAE materialized directly from meta with loaded weights
+[16:59:22.489] 🎨 VAE model set to eval mode (gradients disabled)
+[16:59:22.491] 🎨 Configuring VAE causal slicing for temporal processing
+[16:59:22.491] 🎨 Configuring VAE memory limits for causal convolutions
+[16:59:22.491] 🔧 Configuring torch.compile for VAE submodules...
+[16:59:22.491] 🔧   Backend: inductor | Mode: default | Fullgraph: False | Dynamic: False
+[16:59:22.491] 🔧   Dynamo cache_size_limit: 64 | recompile_limit: 128
+[16:59:22.492] ✅   torch._dynamo configured successfully
+[16:59:22.587] ✅   VAE encoder found and added to compilation queue
+[16:59:22.587] 🎯 Converting VAE weights to torch.bfloat16 during loading
+[16:59:22.590] ✅   VAE decoder found and added to compilation queue
+[16:59:22.590] ℹ️   Actual compilation will happen on first batch (expect initial delay, then speedup)
+[16:59:22.591] 🎯 Model precision: VAE=torch.bfloat16, compute=torch.bfloat16
+[16:59:22.593] 🎨 Using seed: 1000042 (VAE uses seed+1000000 for deterministic sampling)
+[16:59:22.593] 🔄 VAE already on CUDA:0, skipping movement
+[16:59:22.595] 📊 After VAE loading for encoding:
+[16:59:22.595] 📊   [VRAM] 0.50GB allocated / 0.53GB reserved / Peak: 0.51GB / 132.86GB free / 139.80GB total
+[16:59:22.595] 📊   [RAM] 1.49GB process / 173.26GB others / 1840.59GB free / 2015.35GB total
+[16:59:22.595] 📊 Resetting VRAM peak memory statistics
+[16:59:22.595] 🎨 Encoding batch 1/1
+[16:59:22.595] 📹   Sequence of 34 frames
+[16:59:22.595] 📹   Padding batch: 47 frames added (34 → 81) for uniform batches
+[16:59:22.608] 🎨 Materializing VAE: 250 parameters, 478.07MB total
+[16:59:22.613] 🎨 VAE materialized directly from meta with loaded weights
+[16:59:22.613] 🎨 VAE model set to eval mode (gradients disabled)
+[16:59:22.615] 🎨 Configuring VAE causal slicing for temporal processing
+[16:59:22.615] 🎨 Configuring VAE memory limits for causal convolutions
+[16:59:22.616] 🔧 Configuring torch.compile for VAE submodules...
+[16:59:22.616] 🔧   Backend: inductor | Mode: default | Fullgraph: False | Dynamic: False
+[16:59:22.616] 🔧   Dynamo cache_size_limit: 64 | recompile_limit: 128
+[16:59:22.616] ✅   torch._dynamo configured successfully
+[16:59:22.706] 🔄   Moving video_batch_1 from CPU to CUDA:0, torch.float16 → torch.bfloat16 (VAE encoding)
+[16:59:23.003] ✅   VAE encoder found and added to compilation queue
+[16:59:23.006] ✅   VAE decoder found and added to compilation queue
+[16:59:23.006] ℹ️   Actual compilation will happen on first batch (expect initial delay, then speedup)
+[16:59:23.008] 🎯 Model precision: VAE=torch.bfloat16, compute=torch.bfloat16
+[16:59:23.010] 🎨 Using seed: 1000042 (VAE uses seed+1000000 for deterministic sampling)
+[16:59:23.010] 🔄 VAE already on CUDA:0, skipping movement
+[16:59:23.011] 📊 After VAE loading for encoding:
+[16:59:23.012] 📊   [VRAM] 0.50GB allocated / 0.53GB reserved / Peak: 0.51GB / 132.15GB free / 139.80GB total
+[16:59:23.012] 📊   [RAM] 1.55GB process / 172.78GB others / 1841.02GB free / 2015.35GB total
+[16:59:23.012] 📊 Resetting VRAM peak memory statistics
+[16:59:23.012] 🎨 Encoding batch 1/1
+[16:59:23.012] 📹   Sequence of 39 frames
+[16:59:23.012] 📹   Padding batch: 42 frames added (39 → 81) for uniform batches
+[16:59:23.110] 🔄   Moving video_batch_1 from CPU to CUDA:0, torch.float16 → torch.bfloat16 (VAE encoding)
+[16:59:23.127] ✅   VAE encoder found and added to compilation queue
+[16:59:23.133] ✅   VAE decoder found and added to compilation queue
+[16:59:23.133] ℹ️   Actual compilation will happen on first batch (expect initial delay, then speedup)
+[16:59:23.134] 🎯 Model precision: VAE=torch.bfloat16, compute=torch.bfloat16
+[16:59:23.138] 🎨 Using seed: 1000042 (VAE uses seed+1000000 for deterministic sampling)
+[16:59:23.139] 🔄 VAE already on CUDA:0, skipping movement
+[16:59:23.140] 📊 After VAE loading for encoding:
+[16:59:23.140] 📊   [VRAM] 0.50GB allocated / 0.53GB reserved / Peak: 0.51GB / 132.86GB free / 139.80GB total
+[16:59:23.140] 📊   [RAM] 1.47GB process / 173.65GB others / 1840.23GB free / 2015.35GB total
+[16:59:23.141] 📊 Resetting VRAM peak memory statistics
+[16:59:23.141] 🎨 Encoding batch 1/1
+[16:59:23.141] 📹   Sequence of 34 frames
+[16:59:23.141] 📹   Padding batch: 47 frames added (34 → 81) for uniform batches
+[16:59:23.190] ✅   VAE encoder found and added to compilation queue
+[16:59:23.193] ✅   VAE decoder found and added to compilation queue
+[16:59:23.194] ℹ️   Actual compilation will happen on first batch (expect initial delay, then speedup)
+[16:59:23.195] 🎯 Model precision: VAE=torch.bfloat16, compute=torch.bfloat16
+[16:59:23.198] 🎨 Using seed: 1000042 (VAE uses seed+1000000 for deterministic sampling)
+[16:59:23.198] 🔄 VAE already on CUDA:0, skipping movement
+[16:59:23.199] 📊 After VAE loading for encoding:
+[16:59:23.199] 📊   [VRAM] 0.50GB allocated / 0.53GB reserved / Peak: 0.51GB / 132.86GB free / 139.80GB total
+[16:59:23.199] 📊   [RAM] 1.49GB process / 174.34GB others / 1839.52GB free / 2015.35GB total
+[16:59:23.199] 📊 Resetting VRAM peak memory statistics
+[16:59:23.199] 🎨 Encoding batch 1/1
+[16:59:23.199] 📹   Sequence of 34 frames
+[16:59:23.199] 📹   Padding batch: 47 frames added (34 → 81) for uniform batches
+[16:59:23.280] ✅   VAE encoder found and added to compilation queue
+[16:59:23.283] ✅   VAE decoder found and added to compilation queue
+[16:59:23.283] ℹ️   Actual compilation will happen on first batch (expect initial delay, then speedup)
+[16:59:23.284] 🎯 Model precision: VAE=torch.bfloat16, compute=torch.bfloat16
+[16:59:23.286] 🎨 Using seed: 1000042 (VAE uses seed+1000000 for deterministic sampling)
+[16:59:23.286] 🔄 VAE already on CUDA:0, skipping movement
+[16:59:23.288] 📊 After VAE loading for encoding:
+[16:59:23.288] 📊   [VRAM] 0.50GB allocated / 0.53GB reserved / Peak: 0.51GB / 138.53GB free / 139.80GB total
+[16:59:23.288] 📊   [RAM] 1.48GB process / 174.81GB others / 1839.06GB free / 2015.35GB total
+[16:59:23.288] 📊 Resetting VRAM peak memory statistics
+[16:59:23.288] 🎨 Encoding batch 1/1
+[16:59:23.288] 📹   Sequence of 34 frames
+[16:59:23.288] 📹   Padding batch: 47 frames added (34 → 81) for uniform batches
+[16:59:23.304] 🔄   Moving video_batch_1 from CPU to CUDA:0, torch.float16 → torch.bfloat16 (VAE encoding)
+[16:59:23.357] 🔄   Moving video_batch_1 from CPU to CUDA:0, torch.float16 → torch.bfloat16 (VAE encoding)
+[16:59:23.396] ✅   VAE encoder found and added to compilation queue
+[16:59:23.399] ✅   VAE decoder found and added to compilation queue
+[16:59:23.399] ℹ️   Actual compilation will happen on first batch (expect initial delay, then speedup)
+[16:59:23.400] 🎯 Model precision: VAE=torch.bfloat16, compute=torch.bfloat16
+[16:59:23.403] 🎨 Using seed: 1000042 (VAE uses seed+1000000 for deterministic sampling)
+[16:59:23.403] 🔄 VAE already on CUDA:0, skipping movement
+[16:59:23.405] 📊 After VAE loading for encoding:
+[16:59:23.405] 📊   [VRAM] 0.50GB allocated / 0.53GB reserved / Peak: 0.51GB / 132.86GB free / 139.80GB total
+[16:59:23.405] 📊   [RAM] 1.47GB process / 175.55GB others / 1838.34GB free / 2015.35GB total
+[16:59:23.405] 📊 Resetting VRAM peak memory statistics
+[16:59:23.406] 🎨 Encoding batch 1/1
+[16:59:23.406] 📹   Sequence of 34 frames
+[16:59:23.406] 📹   Padding batch: 47 frames added (34 → 81) for uniform batches
+[16:59:23.490] 🔄   Moving video_batch_1 from CPU to CUDA:0, torch.float16 → torch.bfloat16 (VAE encoding)
+[16:59:23.588] 🔄   Moving video_batch_1 from CPU to CUDA:0, torch.float16 → torch.bfloat16 (VAE encoding)
+/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/_dynamo/variables/functions.py:2201: UserWarning: Dynamo detected a call to a `functools.lru_cache`-wrapped function at 'einops.py:539'. Dynamo ignores the cache wrapper and directly traces the wrapped function. Silent incorrectness is only a *potential* risk, not something we have observed. Enable TORCH_LOGS=+dynamo for a DEBUG stack trace.
+
+This call originates from:
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/einops/einops.py", line 539, in reduce
+    recipe = _prepare_transformation_recipe(pattern, reduction, axes_names=tuple(axes_lengths), ndim=len(shape))
+
+  torch._dynamo.utils.warn_once(msg)
+/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/_dynamo/variables/functions.py:2201: UserWarning: Dynamo detected a call to a `functools.lru_cache`-wrapped function at 'einops.py:539'. Dynamo ignores the cache wrapper and directly traces the wrapped function. Silent incorrectness is only a *potential* risk, not something we have observed. Enable TORCH_LOGS=+dynamo for a DEBUG stack trace.
+
+This call originates from:
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/einops/einops.py", line 539, in reduce
+    recipe = _prepare_transformation_recipe(pattern, reduction, axes_names=tuple(axes_lengths), ndim=len(shape))
+
+  torch._dynamo.utils.warn_once(msg)
+/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/_dynamo/variables/functions.py:2201: UserWarning: Dynamo detected a call to a `functools.lru_cache`-wrapped function at 'einops.py:539'. Dynamo ignores the cache wrapper and directly traces the wrapped function. Silent incorrectness is only a *potential* risk, not something we have observed. Enable TORCH_LOGS=+dynamo for a DEBUG stack trace.
+
+This call originates from:
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/einops/einops.py", line 539, in reduce
+    recipe = _prepare_transformation_recipe(pattern, reduction, axes_names=tuple(axes_lengths), ndim=len(shape))
+
+  torch._dynamo.utils.warn_once(msg)
+/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/_dynamo/variables/functions.py:2201: UserWarning: Dynamo detected a call to a `functools.lru_cache`-wrapped function at 'einops.py:539'. Dynamo ignores the cache wrapper and directly traces the wrapped function. Silent incorrectness is only a *potential* risk, not something we have observed. Enable TORCH_LOGS=+dynamo for a DEBUG stack trace.
+
+This call originates from:
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/einops/einops.py", line 539, in reduce
+    recipe = _prepare_transformation_recipe(pattern, reduction, axes_names=tuple(axes_lengths), ndim=len(shape))
+
+  torch._dynamo.utils.warn_once(msg)
+/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/_dynamo/variables/functions.py:2201: UserWarning: Dynamo detected a call to a `functools.lru_cache`-wrapped function at 'einops.py:235'. Dynamo ignores the cache wrapper and directly traces the wrapped function. Silent incorrectness is only a *potential* risk, not something we have observed. Enable TORCH_LOGS=+dynamo for a DEBUG stack trace.
+
+This call originates from:
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/einops/einops.py", line 235, in _apply_recipe
+    init_shapes, axes_reordering, reduced_axes, added_axes, final_shapes, n_axes_w_added = _reconstruct_from_shape(
+
+  torch._dynamo.utils.warn_once(msg)
+/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/_dynamo/variables/functions.py:2201: UserWarning: Dynamo detected a call to a `functools.lru_cache`-wrapped function at 'einops.py:235'. Dynamo ignores the cache wrapper and directly traces the wrapped function. Silent incorrectness is only a *potential* risk, not something we have observed. Enable TORCH_LOGS=+dynamo for a DEBUG stack trace.
+
+This call originates from:
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/einops/einops.py", line 235, in _apply_recipe
+    init_shapes, axes_reordering, reduced_axes, added_axes, final_shapes, n_axes_w_added = _reconstruct_from_shape(
+
+  torch._dynamo.utils.warn_once(msg)
+/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/_dynamo/variables/functions.py:2201: UserWarning: Dynamo detected a call to a `functools.lru_cache`-wrapped function at 'einops.py:235'. Dynamo ignores the cache wrapper and directly traces the wrapped function. Silent incorrectness is only a *potential* risk, not something we have observed. Enable TORCH_LOGS=+dynamo for a DEBUG stack trace.
+
+This call originates from:
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/einops/einops.py", line 235, in _apply_recipe
+    init_shapes, axes_reordering, reduced_axes, added_axes, final_shapes, n_axes_w_added = _reconstruct_from_shape(
+
+  torch._dynamo.utils.warn_once(msg)
+/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/_dynamo/variables/functions.py:2201: UserWarning: Dynamo detected a call to a `functools.lru_cache`-wrapped function at 'einops.py:235'. Dynamo ignores the cache wrapper and directly traces the wrapped function. Silent incorrectness is only a *potential* risk, not something we have observed. Enable TORCH_LOGS=+dynamo for a DEBUG stack trace.
+
+This call originates from:
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/einops/einops.py", line 235, in _apply_recipe
+    init_shapes, axes_reordering, reduced_axes, added_axes, final_shapes, n_axes_w_added = _reconstruct_from_shape(
+
+  torch._dynamo.utils.warn_once(msg)
+/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/_dynamo/variables/functions.py:2201: UserWarning: Dynamo detected a call to a `functools.lru_cache`-wrapped function at 'einops.py:539'. Dynamo ignores the cache wrapper and directly traces the wrapped function. Silent incorrectness is only a *potential* risk, not something we have observed. Enable TORCH_LOGS=+dynamo for a DEBUG stack trace.
+
+This call originates from:
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/einops/einops.py", line 539, in reduce
+    recipe = _prepare_transformation_recipe(pattern, reduction, axes_names=tuple(axes_lengths), ndim=len(shape))
+
+  torch._dynamo.utils.warn_once(msg)
+/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/_dynamo/variables/functions.py:2201: UserWarning: Dynamo detected a call to a `functools.lru_cache`-wrapped function at 'einops.py:235'. Dynamo ignores the cache wrapper and directly traces the wrapped function. Silent incorrectness is only a *potential* risk, not something we have observed. Enable TORCH_LOGS=+dynamo for a DEBUG stack trace.
+
+This call originates from:
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/einops/einops.py", line 235, in _apply_recipe
+    init_shapes, axes_reordering, reduced_axes, added_axes, final_shapes, n_axes_w_added = _reconstruct_from_shape(
+
+  torch._dynamo.utils.warn_once(msg)
+/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/_dynamo/variables/functions.py:2201: UserWarning: Dynamo detected a call to a `functools.lru_cache`-wrapped function at 'einops.py:539'. Dynamo ignores the cache wrapper and directly traces the wrapped function. Silent incorrectness is only a *potential* risk, not something we have observed. Enable TORCH_LOGS=+dynamo for a DEBUG stack trace.
+
+This call originates from:
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/einops/einops.py", line 539, in reduce
+    recipe = _prepare_transformation_recipe(pattern, reduction, axes_names=tuple(axes_lengths), ndim=len(shape))
+
+  torch._dynamo.utils.warn_once(msg)
+/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/_dynamo/variables/functions.py:2201: UserWarning: Dynamo detected a call to a `functools.lru_cache`-wrapped function at 'einops.py:235'. Dynamo ignores the cache wrapper and directly traces the wrapped function. Silent incorrectness is only a *potential* risk, not something we have observed. Enable TORCH_LOGS=+dynamo for a DEBUG stack trace.
+
+This call originates from:
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/einops/einops.py", line 235, in _apply_recipe
+    init_shapes, axes_reordering, reduced_axes, added_axes, final_shapes, n_axes_w_added = _reconstruct_from_shape(
+
+  torch._dynamo.utils.warn_once(msg)
+/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/_dynamo/variables/functions.py:2201: UserWarning: Dynamo detected a call to a `functools.lru_cache`-wrapped function at 'einops.py:539'. Dynamo ignores the cache wrapper and directly traces the wrapped function. Silent incorrectness is only a *potential* risk, not something we have observed. Enable TORCH_LOGS=+dynamo for a DEBUG stack trace.
+
+This call originates from:
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/einops/einops.py", line 539, in reduce
+    recipe = _prepare_transformation_recipe(pattern, reduction, axes_names=tuple(axes_lengths), ndim=len(shape))
+
+  torch._dynamo.utils.warn_once(msg)
+/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/_dynamo/variables/functions.py:2201: UserWarning: Dynamo detected a call to a `functools.lru_cache`-wrapped function at 'einops.py:235'. Dynamo ignores the cache wrapper and directly traces the wrapped function. Silent incorrectness is only a *potential* risk, not something we have observed. Enable TORCH_LOGS=+dynamo for a DEBUG stack trace.
+
+This call originates from:
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/einops/einops.py", line 235, in _apply_recipe
+    init_shapes, axes_reordering, reduced_axes, added_axes, final_shapes, n_axes_w_added = _reconstruct_from_shape(
+
+  torch._dynamo.utils.warn_once(msg)
+/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/_dynamo/variables/functions.py:2201: UserWarning: Dynamo detected a call to a `functools.lru_cache`-wrapped function at 'einops.py:539'. Dynamo ignores the cache wrapper and directly traces the wrapped function. Silent incorrectness is only a *potential* risk, not something we have observed. Enable TORCH_LOGS=+dynamo for a DEBUG stack trace.
+
+This call originates from:
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/einops/einops.py", line 539, in reduce
+    recipe = _prepare_transformation_recipe(pattern, reduction, axes_names=tuple(axes_lengths), ndim=len(shape))
+
+  torch._dynamo.utils.warn_once(msg)
+/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/_dynamo/variables/functions.py:2201: UserWarning: Dynamo detected a call to a `functools.lru_cache`-wrapped function at 'einops.py:235'. Dynamo ignores the cache wrapper and directly traces the wrapped function. Silent incorrectness is only a *potential* risk, not something we have observed. Enable TORCH_LOGS=+dynamo for a DEBUG stack trace.
+
+This call originates from:
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/einops/einops.py", line 235, in _apply_recipe
+    init_shapes, axes_reordering, reduced_axes, added_axes, final_shapes, n_axes_w_added = _reconstruct_from_shape(
+
+  torch._dynamo.utils.warn_once(msg)
+[17:02:05.442] ℹ️   Latents shape: torch.Size([21, 136, 246, 16])
+[17:02:05.443] 🔄   Moving latent_1 from CUDA:0 to CPU (storing encoded latents for upscaling)
+[17:02:05.445] ℹ️   Latents shape: torch.Size([21, 136, 246, 16])
+[17:02:05.445] 🔄   Moving latent_1 from CUDA:0 to CPU (storing encoded latents for upscaling)
+[17:02:05.455] ⚡ Phase 1: VAE encoding complete: 164.32s
+[17:02:05.455] ⚡   └─ Encoded batch 1: 163.46s
+[17:02:05.455] ⚡   └─ VAE materialized: 0.86s
+[17:02:05.455] ⚡     └─ VAE submodules compiled: encoder, decoder: 0.71s
+[17:02:05.455] ⚡     └─ VAE weights loaded from file: 0.12s
+[17:02:05.455] ⚡     └─ VAE weights converted to torch.bfloat16: 0.02s
+[17:02:05.456] 📊 After phase 1 (VAE encoding):
+[17:02:05.456] 📊   [VRAM] 4.48GB allocated / 36.91GB reserved / Peak: 33.29GB / 96.48GB free / 139.80GB total
+[17:02:05.456] 📊   [RAM] 2.08GB process / 731.31GB others / 1281.96GB free / 2015.35GB total
+[17:02:05.456] 📊   Memory changes: VRAM +3.98GB, RAM +0.64GB
+[17:02:05.456] 📊 Resetting VRAM peak memory statistics
+[17:02:05.456]  
+[17:02:05.456]  ━━━━━━━━ Phase 2: DiT upscaling ━━━━━━━━
+[17:02:05.457] 🚀 Materializing DiT weights to CUDA:0: ./models/SEEDVR2/seedvr2_ema_3b_fp8_e4m3fn.safetensors
+[17:02:05.457] ⚡ Phase 1: VAE encoding complete: 163.84s
+[17:02:05.457] ⚡   └─ Encoded batch 1: 162.86s
+[17:02:05.457] ⚡   └─ VAE materialized: 0.97s
+[17:02:05.457] ⚡     └─ VAE submodules compiled: encoder, decoder: 0.76s
+[17:02:05.457] ⚡     └─ VAE weights loaded from file: 0.12s
+[17:02:05.457] ⚡     └─ VAE weights converted to torch.bfloat16: 0.07s
+[17:02:05.458] 📊 After phase 1 (VAE encoding):
+[17:02:05.458] 📊   [VRAM] 4.48GB allocated / 35.31GB reserved / Peak: 32.32GB / 98.07GB free / 139.80GB total
+[17:02:05.458] 📊   [RAM] 2.14GB process / 731.26GB others / 1281.95GB free / 2015.35GB total
+[17:02:05.458] 📊   Memory changes: VRAM +3.98GB, RAM +0.64GB
+[17:02:05.458] 📊 Resetting VRAM peak memory statistics
+[17:02:05.458]  
+[17:02:05.458]  ━━━━━━━━ Phase 2: DiT upscaling ━━━━━━━━
+[17:02:05.459] 🚀 Materializing DiT weights to CUDA:0: ./models/SEEDVR2/seedvr2_ema_3b_fp8_e4m3fn.safetensors
+[17:02:05.459] ℹ️   Latents shape: torch.Size([21, 136, 246, 16])
+[17:02:05.459] 🔄   Moving latent_1 from CUDA:0 to CPU (storing encoded latents for upscaling)
+[17:02:05.461] ℹ️   Latents shape: torch.Size([21, 136, 246, 16])
+[17:02:05.461] 🔄   Moving latent_1 from CUDA:0 to CPU (storing encoded latents for upscaling)
+[17:02:05.463] ℹ️   Latents shape: torch.Size([21, 136, 246, 16])
+[17:02:05.463] 🔄   Moving latent_1 from CUDA:0 to CPU (storing encoded latents for upscaling)
+[17:02:05.472] ⚡ Phase 1: VAE encoding complete: 164.28s
+[17:02:05.472] ⚡   └─ Encoded batch 1: 163.38s
+[17:02:05.472] ⚡   └─ VAE materialized: 0.89s
+[17:02:05.472] ⚡     └─ VAE submodules compiled: encoder, decoder: 0.75s
+[17:02:05.472] ⚡     └─ VAE weights loaded from file: 0.12s
+[17:02:05.472] ⚡     └─ VAE weights converted to torch.bfloat16: 0.02s
+[17:02:05.473] 📊 After phase 1 (VAE encoding):
+[17:02:05.473] 📊   [VRAM] 4.48GB allocated / 36.94GB reserved / Peak: 33.29GB / 96.45GB free / 139.80GB total
+[17:02:05.473] 📊   [RAM] 2.16GB process / 731.32GB others / 1281.87GB free / 2015.35GB total
+[17:02:05.473] 📊   Memory changes: VRAM +3.98GB, RAM +0.67GB
+[17:02:05.473] 📊 Resetting VRAM peak memory statistics
+[17:02:05.473]  
+[17:02:05.473]  ━━━━━━━━ Phase 2: DiT upscaling ━━━━━━━━
+[17:02:05.473] ⚡ Phase 1: VAE encoding complete: 163.20s
+[17:02:05.473] ⚡   └─ Encoded batch 1: 162.18s
+[17:02:05.473] ⚡   └─ VAE materialized: 1.01s
+[17:02:05.473] ⚡     └─ VAE submodules compiled: encoder, decoder: 0.79s
+[17:02:05.473] ⚡     └─ VAE weights loaded from file: 0.19s
+[17:02:05.473] ⚡     └─ VAE weights converted to torch.bfloat16: 0.02s
+[17:02:05.474] 🚀 Materializing DiT weights to CUDA:0: ./models/SEEDVR2/seedvr2_ema_3b_fp8_e4m3fn.safetensors
+[17:02:05.474] 📊 After phase 1 (VAE encoding):
+[17:02:05.474] 📊   [VRAM] 4.48GB allocated / 36.22GB reserved / Peak: 33.75GB / 97.17GB free / 139.80GB total
+[17:02:05.474] 📊   [RAM] 2.11GB process / 731.38GB others / 1281.85GB free / 2015.35GB total
+[17:02:05.474] 📊   Memory changes: VRAM +3.98GB, RAM +0.63GB
+[17:02:05.474] 📊 Resetting VRAM peak memory statistics
+[17:02:05.474]  
+[17:02:05.474]  ━━━━━━━━ Phase 2: DiT upscaling ━━━━━━━━
+[17:02:05.475] 🚀 Materializing DiT weights to CUDA:0: ./models/SEEDVR2/seedvr2_ema_3b_fp8_e4m3fn.safetensors
+[17:02:05.476] ⚡ Phase 1: VAE encoding complete: 163.02s
+[17:02:05.476] ⚡   └─ Encoded batch 1: 162.07s
+[17:02:05.476] ⚡   └─ VAE materialized: 0.94s
+[17:02:05.476] ⚡     └─ VAE submodules compiled: encoder, decoder: 0.78s
+[17:02:05.476] ⚡     └─ VAE weights loaded from file: 0.13s
+[17:02:05.476] ⚡     └─ VAE weights converted to torch.bfloat16: 0.02s
+[17:02:05.476] 📊 After phase 1 (VAE encoding):
+[17:02:05.476] 📊   [VRAM] 4.48GB allocated / 35.31GB reserved / Peak: 32.32GB / 98.07GB free / 139.80GB total
+[17:02:05.476] 📊   [RAM] 2.10GB process / 731.41GB others / 1281.84GB free / 2015.35GB total
+[17:02:05.476] 📊   Memory changes: VRAM +3.98GB, RAM +0.63GB
+[17:02:05.476] 📊 Resetting VRAM peak memory statistics
+[17:02:05.476]  
+[17:02:05.477]  ━━━━━━━━ Phase 2: DiT upscaling ━━━━━━━━
+[17:02:05.477] 🚀 Materializing DiT weights to CUDA:0: ./models/SEEDVR2/seedvr2_ema_3b_fp8_e4m3fn.safetensors
+[17:02:05.477] ℹ️   Latents shape: torch.Size([21, 136, 246, 16])
+[17:02:05.477] 🔄   Moving latent_1 from CUDA:0 to CPU (storing encoded latents for upscaling)
+[17:02:05.481] ℹ️   Latents shape: torch.Size([21, 136, 246, 16])
+[17:02:05.481] 🔄   Moving latent_1 from CUDA:0 to CPU (storing encoded latents for upscaling)
+[17:02:05.490] ⚡ Phase 1: VAE encoding complete: 163.22s
+[17:02:05.490] ⚡   └─ Encoded batch 1: 162.29s
+[17:02:05.490] ⚡   └─ VAE materialized: 0.92s
+[17:02:05.490] ⚡     └─ VAE submodules compiled: encoder, decoder: 0.73s
+[17:02:05.490] ⚡     └─ VAE weights loaded from file: 0.16s
+[17:02:05.490] ⚡     └─ VAE weights converted to torch.bfloat16: 0.02s
+[17:02:05.492] 📊 After phase 1 (VAE encoding):
+[17:02:05.492] 📊   [VRAM] 0.50GB allocated / 36.25GB reserved / Peak: 32.32GB / 97.13GB free / 139.80GB total
+[17:02:05.492] 📊   [RAM] 2.12GB process / 731.43GB others / 1281.80GB free / 2015.35GB total
+[17:02:05.492] 📊   Memory changes: RAM +0.63GB
+[17:02:05.492] 📊 Resetting VRAM peak memory statistics
+[17:02:05.492]  
+[17:02:05.492]  ━━━━━━━━ Phase 2: DiT upscaling ━━━━━━━━
+[17:02:05.492] 🚀 Materializing DiT weights to CUDA:0: ./models/SEEDVR2/seedvr2_ema_3b_fp8_e4m3fn.safetensors
+[17:02:05.494] ⚡ Phase 1: VAE encoding complete: 163.32s
+[17:02:05.494] ⚡   └─ Encoded batch 1: 162.35s
+[17:02:05.494] ⚡   └─ VAE materialized: 0.96s
+[17:02:05.494] ⚡     └─ VAE submodules compiled: encoder, decoder: 0.77s
+[17:02:05.494] ⚡     └─ VAE weights loaded from file: 0.16s
+[17:02:05.494] ⚡     └─ VAE weights converted to torch.bfloat16: 0.02s
+[17:02:05.495] 📊 After phase 1 (VAE encoding):
+[17:02:05.495] 📊   [VRAM] 4.48GB allocated / 36.47GB reserved / Peak: 33.29GB / 96.92GB free / 139.80GB total
+[17:02:05.495] 📊   [RAM] 2.10GB process / 731.46GB others / 1281.79GB free / 2015.35GB total
+[17:02:05.495] 📊   Memory changes: VRAM +3.98GB, RAM +0.63GB
+[17:02:05.495] 📊 Resetting VRAM peak memory statistics
+[17:02:05.495]  
+[17:02:05.495]  ━━━━━━━━ Phase 2: DiT upscaling ━━━━━━━━
+[17:02:05.496] 🚀 Materializing DiT weights to CUDA:0: ./models/SEEDVR2/seedvr2_ema_3b_fp8_e4m3fn.safetensors
+[17:02:05.588] ℹ️   Latents shape: torch.Size([21, 136, 246, 16])
+[17:02:05.588] 🔄   Moving latent_1 from CUDA:0 to CPU (storing encoded latents for upscaling)
+[17:02:05.601] ⚡ Phase 1: VAE encoding complete: 163.63s
+[17:02:05.601] ⚡   └─ Encoded batch 1: 162.59s
+[17:02:05.601] ⚡   └─ VAE materialized: 1.03s
+[17:02:05.601] ⚡     └─ VAE submodules compiled: encoder, decoder: 0.82s
+[17:02:05.601] ⚡     └─ VAE weights loaded from file: 0.18s
+[17:02:05.601] ⚡     └─ VAE weights converted to torch.bfloat16: 0.02s
+[17:02:05.603] 📊 After phase 1 (VAE encoding):
+[17:02:05.603] 📊   [VRAM] 4.48GB allocated / 36.84GB reserved / Peak: 33.29GB / 95.83GB free / 139.80GB total
+[17:02:05.603] 📊   [RAM] 2.16GB process / 731.44GB others / 1281.76GB free / 2015.35GB total
+[17:02:05.603] 📊   Memory changes: VRAM +3.98GB, RAM +0.61GB
+[17:02:05.603] 📊 Resetting VRAM peak memory statistics
+[17:02:05.603]  
+[17:02:05.603]  ━━━━━━━━ Phase 2: DiT upscaling ━━━━━━━━
+[17:02:05.604] 🚀 Materializing DiT weights to CUDA:0: ./models/SEEDVR2/seedvr2_ema_3b_fp8_e4m3fn.safetensors
+[17:02:06.272] 🚀 Materializing DiT: 635 parameters, 3234.36MB total
+[17:02:06.272] 🚀 Materializing DiT: 635 parameters, 3234.36MB total
+[17:02:06.281] 🚀 DiT materialized directly from meta with loaded weights
+[17:02:06.282] 🚀 DiT materialized directly from meta with loaded weights
+[17:02:06.286] ✅ Initialized 64 non-persistent buffers
+[17:02:06.286] 🔧 Applying DiT compatibility wrapper
+[17:02:06.286] 🎯 Detected NaDiT 3B FP8 - Converting RoPE freqs for FP8 compatibility
+[17:02:06.286] ✅ Initialized 64 non-persistent buffers
+[17:02:06.286] 🔧 Applying DiT compatibility wrapper
+[17:02:06.286] 🎯 Detected NaDiT 3B FP8 - Converting RoPE freqs for FP8 compatibility
+[17:02:06.287] ✅ Converted 32 RoPE frequency buffers from FP8 to torch.bfloat16 for compatibility
+[17:02:06.287] 🔧 Stabilizing RoPE computations for numerical stability
+[17:02:06.288] ✅ Converted 32 RoPE frequency buffers from FP8 to torch.bfloat16 for compatibility
+[17:02:06.288] 🔧 Stabilizing RoPE computations for numerical stability
+[17:02:06.288] ✅ Stabilized 64 RoPE modules
+[17:02:06.288] 🔧 Applying sdpa attention mode and torch.bfloat16 compute dtype to model
+[17:02:06.288] ✅ Applied sdpa and compute_dtype=torch.bfloat16 to 32 modules
+[17:02:06.288] 🔧 Configuring torch.compile for DiT...
+[17:02:06.288] 🔧   Backend: inductor | Mode: default | Fullgraph: False | Dynamic: False
+[17:02:06.288] 🔧   Dynamo cache_size_limit: 64 | recompile_limit: 128
+[17:02:06.289] ✅   torch._dynamo configured successfully
+[17:02:06.289] ✅ Stabilized 64 RoPE modules
+[17:02:06.289] 🔧 Applying sdpa attention mode and torch.bfloat16 compute dtype to model
+[17:02:06.290] ✅ Applied sdpa and compute_dtype=torch.bfloat16 to 32 modules
+[17:02:06.290] 🔧 Configuring torch.compile for DiT...
+[17:02:06.290] 🔧   Backend: inductor | Mode: default | Fullgraph: False | Dynamic: False
+[17:02:06.290] 🔧   Dynamo cache_size_limit: 64 | recompile_limit: 128
+[17:02:06.290] ✅   torch._dynamo configured successfully
+[17:02:06.294] ℹ️   Actual compilation will happen on first batch (expect initial delay, then speedup)
+[17:02:06.295] 🎯 Model precision: DiT=torch.float8_e4m3fn, VAE=torch.bfloat16, compute=torch.bfloat16
+[17:02:06.295] 🔄 DiT already on CUDA:0, skipping movement
+[17:02:06.296] 📊 After DiT loading for upscaling:
+[17:02:06.296] 🚀 Materializing DiT: 635 parameters, 3234.36MB total
+[17:02:06.296] 📊   [VRAM] 3.70GB allocated / 36.25GB reserved / Peak: 3.70GB / 97.13GB free / 139.80GB total
+[17:02:06.296] 📊   [RAM] 2.12GB process / 731.48GB others / 1281.75GB free / 2015.35GB total
+[17:02:06.296] 📊   Memory changes: VRAM +3.20GB
+[17:02:06.296] 📊 Resetting VRAM peak memory statistics
+[17:02:06.296] 🎬 Upscaling batch 1/1
+[17:02:06.297] ℹ️   Actual compilation will happen on first batch (expect initial delay, then speedup)
+[17:02:06.297] 🎯 Model precision: DiT=torch.float8_e4m3fn, VAE=torch.bfloat16, compute=torch.bfloat16
+[17:02:06.297] 🔄 DiT already on CUDA:0, skipping movement
+[17:02:06.298] 🚀 Using seed: 42 for deterministic generation
+[17:02:06.298] 🔄   Moving latent_1 from CPU to CUDA:0 (DiT upscaling)
+[17:02:06.299] 📊 After DiT loading for upscaling:
+[17:02:06.299] 📊   [VRAM] 7.68GB allocated / 36.84GB reserved / Peak: 7.68GB / 95.83GB free / 139.80GB total
+[17:02:06.299] 📊   [RAM] 2.16GB process / 731.44GB others / 1281.75GB free / 2015.35GB total
+[17:02:06.299] 📊   Memory changes: VRAM +3.20GB
+[17:02:06.299] 📊 Resetting VRAM peak memory statistics
+[17:02:06.299] 🎬 Upscaling batch 1/1
+[17:02:06.300] 🚀 Using seed: 42 for deterministic generation
+[17:02:06.300] 🔄   Moving latent_1 from CPU to CUDA:0 (DiT upscaling)
+EulerSampler:   0%|          | 0/1 [00:00<?, ?it/s]EulerSampler:   0%|          | 0/1 [00:00<?, ?it/s][17:02:06.307] 🚀 DiT materialized directly from meta with loaded weights
+[17:02:06.311] ✅ Initialized 64 non-persistent buffers
+[17:02:06.311] 🔧 Applying DiT compatibility wrapper
+[17:02:06.311] 🎯 Detected NaDiT 3B FP8 - Converting RoPE freqs for FP8 compatibility
+[17:02:06.312] ✅ Converted 32 RoPE frequency buffers from FP8 to torch.bfloat16 for compatibility
+[17:02:06.312] 🔧 Stabilizing RoPE computations for numerical stability
+[17:02:06.313] ✅ Stabilized 64 RoPE modules
+[17:02:06.313] 🔧 Applying sdpa attention mode and torch.bfloat16 compute dtype to model
+[17:02:06.314] ✅ Applied sdpa and compute_dtype=torch.bfloat16 to 32 modules
+[17:02:06.314] 🔧 Configuring torch.compile for DiT...
+[17:02:06.314] 🔧   Backend: inductor | Mode: default | Fullgraph: False | Dynamic: False
+[17:02:06.314] 🔧   Dynamo cache_size_limit: 64 | recompile_limit: 128
+[17:02:06.314] ✅   torch._dynamo configured successfully
+[17:02:06.315] 🚀 Materializing DiT: 635 parameters, 3234.36MB total
+[17:02:06.315] 🚀 Materializing DiT: 635 parameters, 3234.36MB total
+[17:02:06.316] ℹ️   Actual compilation will happen on first batch (expect initial delay, then speedup)
+[17:02:06.316] 🎯 Model precision: DiT=torch.float8_e4m3fn, VAE=torch.bfloat16, compute=torch.bfloat16
+[17:02:06.316] 🔄 DiT already on CUDA:0, skipping movement
+[17:02:06.316] 🚀 Materializing DiT: 635 parameters, 3234.36MB total
+[17:02:06.317] 🚀 Materializing DiT: 635 parameters, 3234.36MB total
+[17:02:06.317] 📊 After DiT loading for upscaling:
+[17:02:06.317] 📊   [VRAM] 7.68GB allocated / 35.31GB reserved / Peak: 7.68GB / 98.07GB free / 139.80GB total
+[17:02:06.317] 📊   [RAM] 2.10GB process / 731.50GB others / 1281.75GB free / 2015.35GB total
+[17:02:06.317] 📊   Memory changes: VRAM +3.20GB
+[17:02:06.317] 📊 Resetting VRAM peak memory statistics
+[17:02:06.317] 🎬 Upscaling batch 1/1
+[17:02:06.318] 🚀 Using seed: 42 for deterministic generation
+[17:02:06.318] 🔄   Moving latent_1 from CPU to CUDA:0 (DiT upscaling)
+[17:02:06.318] 🚀 Materializing DiT: 635 parameters, 3234.36MB total
+EulerSampler:   0%|          | 0/1 [00:00<?, ?it/s][17:02:06.325] 🚀 DiT materialized directly from meta with loaded weights
+[17:02:06.327] 🚀 DiT materialized directly from meta with loaded weights
+[17:02:06.327] 🚀 DiT materialized directly from meta with loaded weights
+[17:02:06.328] 🚀 DiT materialized directly from meta with loaded weights
+[17:02:06.328] 🚀 DiT materialized directly from meta with loaded weights
+[17:02:06.330] ✅ Initialized 64 non-persistent buffers
+[17:02:06.330] 🔧 Applying DiT compatibility wrapper
+[17:02:06.330] 🎯 Detected NaDiT 3B FP8 - Converting RoPE freqs for FP8 compatibility
+[17:02:06.331] ✅ Converted 32 RoPE frequency buffers from FP8 to torch.bfloat16 for compatibility
+[17:02:06.331] 🔧 Stabilizing RoPE computations for numerical stability
+[17:02:06.331] ✅ Initialized 64 non-persistent buffers
+[17:02:06.331] 🔧 Applying DiT compatibility wrapper
+[17:02:06.331] 🎯 Detected NaDiT 3B FP8 - Converting RoPE freqs for FP8 compatibility
+[17:02:06.331] ✅ Initialized 64 non-persistent buffers
+[17:02:06.332] 🔧 Applying DiT compatibility wrapper
+[17:02:06.332] 🎯 Detected NaDiT 3B FP8 - Converting RoPE freqs for FP8 compatibility
+[17:02:06.332] ✅ Initialized 64 non-persistent buffers
+[17:02:06.332] 🔧 Applying DiT compatibility wrapper
+[17:02:06.332] ✅ Stabilized 64 RoPE modules
+[17:02:06.332] 🔧 Applying sdpa attention mode and torch.bfloat16 compute dtype to model
+[17:02:06.332] 🎯 Detected NaDiT 3B FP8 - Converting RoPE freqs for FP8 compatibility
+[17:02:06.332] ✅ Converted 32 RoPE frequency buffers from FP8 to torch.bfloat16 for compatibility
+[17:02:06.332] 🔧 Stabilizing RoPE computations for numerical stability
+[17:02:06.332] ✅ Initialized 64 non-persistent buffers
+[17:02:06.332] 🔧 Applying DiT compatibility wrapper
+[17:02:06.332] ✅ Applied sdpa and compute_dtype=torch.bfloat16 to 32 modules
+[17:02:06.332] 🔧 Configuring torch.compile for DiT...
+[17:02:06.332] 🔧   Backend: inductor | Mode: default | Fullgraph: False | Dynamic: False
+[17:02:06.332] 🔧   Dynamo cache_size_limit: 64 | recompile_limit: 128
+[17:02:06.332] ✅   torch._dynamo configured successfully
+[17:02:06.333] 🎯 Detected NaDiT 3B FP8 - Converting RoPE freqs for FP8 compatibility
+[17:02:06.333] ✅ Converted 32 RoPE frequency buffers from FP8 to torch.bfloat16 for compatibility
+[17:02:06.333] 🔧 Stabilizing RoPE computations for numerical stability
+[17:02:06.333] ✅ Converted 32 RoPE frequency buffers from FP8 to torch.bfloat16 for compatibility
+[17:02:06.333] 🔧 Stabilizing RoPE computations for numerical stability
+[17:02:06.333] ✅ Stabilized 64 RoPE modules
+[17:02:06.333] 🔧 Applying sdpa attention mode and torch.bfloat16 compute dtype to model
+[17:02:06.334] ✅ Stabilized 64 RoPE modules
+[17:02:06.334] ✅ Converted 32 RoPE frequency buffers from FP8 to torch.bfloat16 for compatibility
+[17:02:06.334] 🔧 Applying sdpa attention mode and torch.bfloat16 compute dtype to model
+[17:02:06.334] 🔧 Stabilizing RoPE computations for numerical stability
+[17:02:06.334] ✅ Applied sdpa and compute_dtype=torch.bfloat16 to 32 modules
+[17:02:06.334] 🔧 Configuring torch.compile for DiT...
+[17:02:06.334] 🔧   Backend: inductor | Mode: default | Fullgraph: False | Dynamic: False
+[17:02:06.334] 🔧   Dynamo cache_size_limit: 64 | recompile_limit: 128
+[17:02:06.334] ✅ Stabilized 64 RoPE modules[17:02:06.334] ✅   torch._dynamo configured successfully
+
+[17:02:06.334] 🔧 Applying sdpa attention mode and torch.bfloat16 compute dtype to model
+[17:02:06.334] ✅ Applied sdpa and compute_dtype=torch.bfloat16 to 32 modules
+[17:02:06.334] 🔧 Configuring torch.compile for DiT...
+[17:02:06.334] 🔧   Backend: inductor | Mode: default | Fullgraph: False | Dynamic: False
+[17:02:06.334] 🔧   Dynamo cache_size_limit: 64 | recompile_limit: 128
+[17:02:06.334] ✅   torch._dynamo configured successfully
+[17:02:06.335] ✅ Applied sdpa and compute_dtype=torch.bfloat16 to 32 modules
+[17:02:06.335] 🔧 Configuring torch.compile for DiT...
+[17:02:06.335] 🔧   Backend: inductor | Mode: default | Fullgraph: False | Dynamic: False
+[17:02:06.335] 🔧   Dynamo cache_size_limit: 64 | recompile_limit: 128
+[17:02:06.335] ℹ️   Actual compilation will happen on first batch (expect initial delay, then speedup)
+[17:02:06.335] ✅   torch._dynamo configured successfully[17:02:06.335] ✅ Stabilized 64 RoPE modules
+
+[17:02:06.335] 🔧 Applying sdpa attention mode and torch.bfloat16 compute dtype to model
+[17:02:06.335] 🎯 Model precision: DiT=torch.float8_e4m3fn, VAE=torch.bfloat16, compute=torch.bfloat16
+[17:02:06.335] 🔄 DiT already on CUDA:0, skipping movement
+[17:02:06.335] ✅ Applied sdpa and compute_dtype=torch.bfloat16 to 32 modules
+[17:02:06.335] 🔧 Configuring torch.compile for DiT...
+[17:02:06.335] 🔧   Backend: inductor | Mode: default | Fullgraph: False | Dynamic: False
+[17:02:06.335] 🔧   Dynamo cache_size_limit: 64 | recompile_limit: 128
+[17:02:06.335] ✅   torch._dynamo configured successfully
+[17:02:06.336] 📊 After DiT loading for upscaling:
+[17:02:06.336] 📊   [VRAM] 7.68GB allocated / 36.47GB reserved / Peak: 7.68GB / 96.92GB free / 139.80GB total
+[17:02:06.336] 📊   [RAM] 2.10GB process / 731.50GB others / 1281.75GB free / 2015.35GB total
+[17:02:06.336] 📊   Memory changes: VRAM +3.20GB
+[17:02:06.336] 📊 Resetting VRAM peak memory statistics
+[17:02:06.336] 🎬 Upscaling batch 1/1
+[17:02:06.336] ℹ️   Actual compilation will happen on first batch (expect initial delay, then speedup)
+[17:02:06.336] 🚀 Using seed: 42 for deterministic generation
+[17:02:06.336] 🔄   Moving latent_1 from CPU to CUDA:0 (DiT upscaling)
+[17:02:06.336] 🎯 Model precision: DiT=torch.float8_e4m3fn, VAE=torch.bfloat16, compute=torch.bfloat16
+[17:02:06.336] 🔄 DiT already on CUDA:0, skipping movement
+[17:02:06.337] ℹ️   Actual compilation will happen on first batch (expect initial delay, then speedup)
+[17:02:06.337] 🎯 Model precision: DiT=torch.float8_e4m3fn, VAE=torch.bfloat16, compute=torch.bfloat16
+[17:02:06.337] 🔄 DiT already on CUDA:0, skipping movement
+[17:02:06.337] ℹ️   Actual compilation will happen on first batch (expect initial delay, then speedup)
+[17:02:06.337] 🎯 Model precision: DiT=torch.float8_e4m3fn, VAE=torch.bfloat16, compute=torch.bfloat16
+[17:02:06.337] 🔄 DiT already on CUDA:0, skipping movement
+[17:02:06.337] 📊 After DiT loading for upscaling:
+[17:02:06.337] 📊   [VRAM] 7.68GB allocated / 36.22GB reserved / Peak: 7.68GB / 97.17GB free / 139.80GB total
+[17:02:06.337] 📊   [RAM] 2.11GB process / 731.49GB others / 1281.75GB free / 2015.35GB total
+[17:02:06.337] 📊   Memory changes: VRAM +3.20GB
+[17:02:06.337] 📊 Resetting VRAM peak memory statistics
+[17:02:06.337] 🎬 Upscaling batch 1/1
+[17:02:06.337] 📊 After DiT loading for upscaling:
+[17:02:06.338] 📊   [VRAM] 7.68GB allocated / 36.91GB reserved / Peak: 7.68GB / 96.48GB free / 139.80GB total
+[17:02:06.338] 📊   [RAM] 2.08GB process / 731.52GB others / 1281.75GB free / 2015.35GB total
+[17:02:06.338] 📊   Memory changes: VRAM +3.20GB
+[17:02:06.338] 📊 Resetting VRAM peak memory statistics
+[17:02:06.338] 🎬 Upscaling batch 1/1[17:02:06.338] ℹ️   Actual compilation will happen on first batch (expect initial delay, then speedup)
+
+[17:02:06.338] 🎯 Model precision: DiT=torch.float8_e4m3fn, VAE=torch.bfloat16, compute=torch.bfloat16
+[17:02:06.338] 🔄 DiT already on CUDA:0, skipping movement
+[17:02:06.338] 📊 After DiT loading for upscaling:
+[17:02:06.338] 📊   [VRAM] 7.68GB allocated / 36.94GB reserved / Peak: 7.68GB / 96.45GB free / 139.80GB total
+[17:02:06.338] 📊   [RAM] 2.16GB process / 731.44GB others / 1281.75GB free / 2015.35GB total
+[17:02:06.338] 📊   Memory changes: VRAM +3.20GB
+[17:02:06.338] 📊 Resetting VRAM peak memory statistics
+[17:02:06.338] 🎬 Upscaling batch 1/1
+[17:02:06.338] 🚀 Using seed: 42 for deterministic generation
+[17:02:06.338] 🔄   Moving latent_1 from CPU to CUDA:0 (DiT upscaling)
+[17:02:06.338] 🚀 Using seed: 42 for deterministic generation
+[17:02:06.338] 🔄   Moving latent_1 from CPU to CUDA:0 (DiT upscaling)
+[17:02:06.338] 🚀 Using seed: 42 for deterministic generation
+[17:02:06.338] 🔄   Moving latent_1 from CPU to CUDA:0 (DiT upscaling)
+[17:02:06.338] 📊 After DiT loading for upscaling:
+[17:02:06.339] 📊   [VRAM] 7.68GB allocated / 35.31GB reserved / Peak: 7.68GB / 98.07GB free / 139.80GB total
+[17:02:06.339] 📊   [RAM] 2.14GB process / 731.46GB others / 1281.75GB free / 2015.35GB total
+[17:02:06.339] 📊   Memory changes: VRAM +3.20GB
+[17:02:06.339] 📊 Resetting VRAM peak memory statistics
+[17:02:06.339] 🎬 Upscaling batch 1/1
+[17:02:06.339] 🚀 Using seed: 42 for deterministic generation
+[17:02:06.339] 🔄   Moving latent_1 from CPU to CUDA:0 (DiT upscaling)
+EulerSampler:   0%|          | 0/1 [00:00<?, ?it/s]EulerSampler:   0%|          | 0/1 [00:00<?, ?it/s]EulerSampler:   0%|          | 0/1 [00:00<?, ?it/s]EulerSampler:   0%|          | 0/1 [00:00<?, ?it/s]EulerSampler:   0%|          | 0/1 [00:00<?, ?it/s]EulerSampler: 100%|██████████| 1/1 [00:33<00:00, 33.95s/it]EulerSampler: 100%|██████████| 1/1 [00:33<00:00, 33.95s/it]
+[17:02:40.258] 🔄   Moving upscaled_latent_1 from CUDA:0 to CPU (storing upscaled latents for decoding)
+[17:02:40.270] 🧹 Cleaning up DiT components
+[17:02:40.272] 🔄 Moving DiT from CUDA:0 to CPU (releasing GPU memory)
+EulerSampler: 100%|██████████| 1/1 [00:34<00:00, 34.06s/it]EulerSampler: 100%|██████████| 1/1 [00:34<00:00, 34.06s/it]
+[17:02:40.401] 🔄   Moving upscaled_latent_1 from CUDA:0 to CPU (storing upscaled latents for decoding)
+[17:02:40.413] 🧹 Cleaning up DiT components
+[17:02:40.415] 🔄 Moving DiT from CUDA:0 to CPU (releasing GPU memory)
+EulerSampler: 100%|██████████| 1/1 [00:34<00:00, 34.59s/it]EulerSampler: 100%|██████████| 1/1 [00:34<00:00, 34.59s/it]
+[17:02:40.929] 🔄   Moving upscaled_latent_1 from CUDA:0 to CPU (storing upscaled latents for decoding)
+[17:02:40.941] 🧹 Cleaning up DiT components
+[17:02:40.943] 🔄 Moving DiT from CUDA:0 to CPU (releasing GPU memory)
+EulerSampler: 100%|██████████| 1/1 [00:34<00:00, 34.79s/it]EulerSampler: 100%|██████████| 1/1 [00:34<00:00, 34.79s/it]
+[17:02:41.092] 🔄   Moving upscaled_latent_1 from CUDA:0 to CPU (storing upscaled latents for decoding)
+[17:02:41.114] 🧹 Cleaning up DiT components
+[17:02:41.117] 🔄 Moving DiT from CUDA:0 to CPU (releasing GPU memory)
+EulerSampler: 100%|██████████| 1/1 [00:34<00:00, 34.83s/it]EulerSampler: 100%|██████████| 1/1 [00:34<00:00, 34.83s/it]
+[17:02:41.173] 🔄   Moving upscaled_latent_1 from CUDA:0 to CPU (storing upscaled latents for decoding)
+[17:02:41.186] 🧹 Cleaning up DiT components
+[17:02:41.190] 🔄 Moving DiT from CUDA:0 to CPU (releasing GPU memory)
+EulerSampler: 100%|██████████| 1/1 [00:35<00:00, 35.06s/it]EulerSampler: 100%|██████████| 1/1 [00:35<00:00, 35.06s/it]
+[17:02:41.378] 🔄   Moving upscaled_latent_1 from CUDA:0 to CPU (storing upscaled latents for decoding)
+[17:02:41.390] 🧹 Cleaning up DiT components
+[17:02:41.392] 🔄 Moving DiT from CUDA:0 to CPU (releasing GPU memory)
+EulerSampler: 100%|██████████| 1/1 [00:35<00:00, 35.49s/it]EulerSampler: 100%|██████████| 1/1 [00:35<00:00, 35.50s/it]
+[17:02:41.837] 🔄   Moving upscaled_latent_1 from CUDA:0 to CPU (storing upscaled latents for decoding)
+[17:02:41.849] 🧹 Cleaning up DiT components
+[17:02:41.851] 🔄 Moving DiT from CUDA:0 to CPU (releasing GPU memory)
+[17:02:42.453] 🧹 Starting BlockSwap cleanup
+[17:02:42.454] ✅ BlockSwap cleanup complete
+[17:02:42.457] 🧹 DiT model deleted
+[17:02:42.457] 🧹 Cleaned up text embeddings: texts_pos, texts_neg
+[17:02:42.457] ⚡ Phase 2: DiT upscaling complete: 36.85s
+[17:02:42.457] ⚡   └─ Upscaled batch 1: 33.97s
+[17:02:42.457] ⚡     └─ DiT inference 1: 33.95s
+[17:02:42.457] ⚡   └─ DiT moved to CPU: 2.18s
+[17:02:42.457] ⚡   └─ DiT materialized: 0.69s
+[17:02:42.457] ⚡     └─ DiT weights loaded from file: 0.67s
+[17:02:42.457] ⚡   └─ (other operations): 0.01s
+[17:02:42.458] 📊 After phase 2 (DiT upscaling):
+[17:02:42.458] 📊   [VRAM] 0.50GB allocated / 36.84GB reserved / Peak: 33.06GB / 87.27GB free / 139.80GB total
+[17:02:42.458] 📊   [RAM] 5.79GB process / 154.75GB others / 1854.80GB free / 2015.35GB total
+[17:02:42.459] 📊   Memory changes: VRAM -7.18GB, RAM +3.63GB
+[17:02:42.459] 📊 Resetting VRAM peak memory statistics
+[17:02:42.469]  
+[17:02:42.469]  ━━━━━━━━ Phase 3: VAE decoding ━━━━━━━━
+[17:02:42.469] 🔧 Pre-allocating output tensor: 39 frames, 1962x1080px, RGB (0.46GB)
+[17:02:42.470] 🎯 Model precision: VAE=torch.bfloat16, compute=torch.bfloat16
+[17:02:42.470] 🔄 VAE already on CUDA:0, skipping movement
+[17:02:42.470] 📊 After VAE loading for decoding:
+[17:02:42.470] 📊   [VRAM] 0.50GB allocated / 36.84GB reserved / Peak: 0.50GB / 87.27GB free / 139.80GB total
+[17:02:42.470] 📊   [RAM] 5.71GB process / 154.72GB others / 1854.92GB free / 2015.35GB total
+[17:02:42.470] 📊   Memory changes: RAM -0.09GB
+[17:02:42.470] 📊 Resetting VRAM peak memory statistics
+[17:02:42.471] 🎨 Decoding batch 1/1
+[17:02:42.471] 🔄   Moving upscaled_latent_1 from CPU to CUDA:0 (VAE decoding)
+[17:02:42.479] ℹ️   Latents shape: torch.Size([1, 21, 136, 246, 16])
+[17:02:42.539] 🧹 Starting BlockSwap cleanup
+[17:02:42.539] ✅ BlockSwap cleanup complete
+[17:02:42.542] 🧹 DiT model deleted
+[17:02:42.542] 🧹 Cleaned up text embeddings: texts_pos, texts_neg
+[17:02:42.542] ⚡ Phase 2: DiT upscaling complete: 37.08s
+[17:02:42.542] ⚡   └─ Upscaled batch 1: 34.07s
+[17:02:42.542] ⚡     └─ DiT inference 1: 34.06s
+[17:02:42.542] ⚡   └─ DiT moved to CPU: 2.12s
+[17:02:42.542] ⚡   └─ DiT materialized: 0.88s
+[17:02:42.542] ⚡     └─ DiT weights loaded from file: 0.86s
+[17:02:42.542] ⚡     └─ DiT weights materialized: 0.01s
+[17:02:42.543] 📊 After phase 2 (DiT upscaling):
+[17:02:42.543] 📊   [VRAM] 0.50GB allocated / 35.31GB reserved / Peak: 32.30GB / 93.36GB free / 139.80GB total
+[17:02:42.543] 📊   [RAM] 5.77GB process / 154.67GB others / 1854.91GB free / 2015.35GB total
+[17:02:42.543] 📊   Memory changes: VRAM -7.18GB, RAM +3.63GB
+[17:02:42.543] 📊 Resetting VRAM peak memory statistics
+[17:02:42.549]  
+[17:02:42.550]  ━━━━━━━━ Phase 3: VAE decoding ━━━━━━━━
+[17:02:42.550] 🔧 Pre-allocating output tensor: 34 frames, 1962x1080px, RGB (0.40GB)
+[17:02:42.550] 🎯 Model precision: VAE=torch.bfloat16, compute=torch.bfloat16
+[17:02:42.550] 🔄 VAE already on CUDA:0, skipping movement
+[17:02:42.551] 📊 After VAE loading for decoding:
+[17:02:42.551] 📊   [VRAM] 0.50GB allocated / 35.31GB reserved / Peak: 0.50GB / 93.36GB free / 139.80GB total
+[17:02:42.551] 📊   [RAM] 5.69GB process / 154.85GB others / 1854.81GB free / 2015.35GB total
+[17:02:42.551] 📊   Memory changes: RAM -0.09GB
+[17:02:42.551] 📊 Resetting VRAM peak memory statistics
+[17:02:42.551] 🎨 Decoding batch 1/1
+[17:02:42.551] 🔄   Moving upscaled_latent_1 from CPU to CUDA:0 (VAE decoding)
+[17:02:42.553] ℹ️   Latents shape: torch.Size([1, 21, 136, 246, 16])
+[17:02:43.102] 🧹 Starting BlockSwap cleanup
+[17:02:43.102] ✅ BlockSwap cleanup complete
+[17:02:43.105] 🧹 DiT model deleted
+[17:02:43.105] 🧹 Cleaned up text embeddings: texts_pos, texts_neg
+[17:02:43.105] ⚡ Phase 2: DiT upscaling complete: 37.65s
+[17:02:43.105] ⚡   └─ Upscaled batch 1: 34.60s
+[17:02:43.105] ⚡     └─ DiT inference 1: 34.59s
+[17:02:43.105] ⚡   └─ DiT moved to CPU: 2.16s
+[17:02:43.105] ⚡   └─ DiT materialized: 0.88s
+[17:02:43.105] ⚡     └─ DiT weights loaded from file: 0.86s
+[17:02:43.105] ⚡     └─ DiT weights materialized: 0.01s
+[17:02:43.106] 📊 After phase 2 (DiT upscaling):
+[17:02:43.106] 📊   [VRAM] 0.50GB allocated / 36.91GB reserved / Peak: 32.30GB / 87.92GB free / 139.80GB total
+[17:02:43.106] 📊   [RAM] 5.71GB process / 156.28GB others / 1853.36GB free / 2015.35GB total
+[17:02:43.106] 📊   Memory changes: VRAM -7.18GB, RAM +3.63GB
+[17:02:43.106] 📊 Resetting VRAM peak memory statistics
+[17:02:43.113]  
+[17:02:43.114]  ━━━━━━━━ Phase 3: VAE decoding ━━━━━━━━
+[17:02:43.114] 🔧 Pre-allocating output tensor: 31 frames, 1962x1080px, RGB (0.37GB)
+[17:02:43.114] 🎯 Model precision: VAE=torch.bfloat16, compute=torch.bfloat16
+[17:02:43.114] 🔄 VAE already on CUDA:0, skipping movement
+[17:02:43.115] 📊 After VAE loading for decoding:
+[17:02:43.115] 📊   [VRAM] 0.50GB allocated / 36.91GB reserved / Peak: 0.50GB / 87.92GB free / 139.80GB total
+[17:02:43.115] 📊   [RAM] 5.62GB process / 156.40GB others / 1853.32GB free / 2015.35GB total
+[17:02:43.115] 📊   Memory changes: RAM -0.08GB
+[17:02:43.115] 📊 Resetting VRAM peak memory statistics
+[17:02:43.115] 🎨 Decoding batch 1/1
+[17:02:43.115] 🔄   Moving upscaled_latent_1 from CPU to CUDA:0 (VAE decoding)
+[17:02:43.122] ℹ️   Latents shape: torch.Size([1, 21, 136, 246, 16])
+[17:02:43.227] 🧹 Starting BlockSwap cleanup
+[17:02:43.227] ✅ BlockSwap cleanup complete
+[17:02:43.230] 🧹 DiT model deleted
+[17:02:43.230] 🧹 Cleaned up text embeddings: texts_pos, texts_neg
+[17:02:43.230] ⚡ Phase 2: DiT upscaling complete: 37.76s
+[17:02:43.230] ⚡   └─ Upscaled batch 1: 34.85s
+[17:02:43.230] ⚡     └─ DiT inference 1: 34.83s
+[17:02:43.230] ⚡   └─ DiT moved to CPU: 2.04s
+[17:02:43.230] ⚡   └─ DiT materialized: 0.86s
+[17:02:43.230] ⚡     └─ DiT weights loaded from file: 0.84s
+[17:02:43.231] ⚡     └─ DiT weights materialized: 0.01s
+[17:02:43.236] 📊 After phase 2 (DiT upscaling):
+[17:02:43.236] 📊   [VRAM] 0.50GB allocated / 36.94GB reserved / Peak: 32.30GB / 96.05GB free / 139.80GB total
+[17:02:43.236] 📊   [RAM] 5.81GB process / 156.70GB others / 1852.84GB free / 2015.35GB total
+[17:02:43.236] 📊   Memory changes: VRAM -7.18GB, RAM +3.64GB
+[17:02:43.236] 📊 Resetting VRAM peak memory statistics
+[17:02:43.253]  
+[17:02:43.254]  ━━━━━━━━ Phase 3: VAE decoding ━━━━━━━━
+[17:02:43.254] 🔧 Pre-allocating output tensor: 34 frames, 1962x1080px, RGB (0.40GB)
+[17:02:43.254] 🎯 Model precision: VAE=torch.bfloat16, compute=torch.bfloat16
+[17:02:43.254] 🔄 VAE already on CUDA:0, skipping movement
+[17:02:43.255] 📊 After VAE loading for decoding:
+[17:02:43.255] 📊   [VRAM] 0.50GB allocated / 36.94GB reserved / Peak: 0.50GB / 96.02GB free / 139.80GB total
+[17:02:43.255] 📊   [RAM] 5.72GB process / 156.78GB others / 1852.85GB free / 2015.35GB total
+[17:02:43.255] 📊   Memory changes: RAM -0.09GB
+[17:02:43.255] 📊 Resetting VRAM peak memory statistics
+[17:02:43.255] 🎨 Decoding batch 1/1
+[17:02:43.255] 🔄   Moving upscaled_latent_1 from CPU to CUDA:0 (VAE decoding)
+[17:02:43.256] 🧹 Starting BlockSwap cleanup
+[17:02:43.256] ✅ BlockSwap cleanup complete
+[17:02:43.259] 🧹 DiT model deleted
+[17:02:43.259] 🧹 Cleaned up text embeddings: texts_pos, texts_neg
+[17:02:43.259] ⚡ Phase 2: DiT upscaling complete: 37.77s
+[17:02:43.259] ⚡   └─ Upscaled batch 1: 34.82s
+[17:02:43.259] ⚡     └─ DiT inference 1: 34.79s
+[17:02:43.259] ⚡   └─ DiT moved to CPU: 2.14s
+[17:02:43.259] ⚡   └─ DiT materialized: 0.80s
+[17:02:43.259] ⚡     └─ DiT weights loaded from file: 0.78s
+[17:02:43.259] ⚡   └─ (other operations): 0.01s
+[17:02:43.260] 📊 After phase 2 (DiT upscaling):
+[17:02:43.260] 📊   [VRAM] 0.50GB allocated / 36.25GB reserved / Peak: 33.06GB / 93.47GB free / 139.80GB total
+[17:02:43.260] 📊   [RAM] 5.75GB process / 156.73GB others / 1852.86GB free / 2015.35GB total
+[17:02:43.260] 📊   Memory changes: VRAM -3.20GB, RAM +3.63GB
+[17:02:43.260] 📊 Resetting VRAM peak memory statistics
+[17:02:43.264] ℹ️   Latents shape: torch.Size([1, 21, 136, 246, 16])
+[17:02:43.269]  
+[17:02:43.269]  ━━━━━━━━ Phase 3: VAE decoding ━━━━━━━━
+[17:02:43.270] 🔧 Pre-allocating output tensor: 34 frames, 1962x1080px, RGB (0.40GB)
+[17:02:43.270] 🎯 Model precision: VAE=torch.bfloat16, compute=torch.bfloat16
+[17:02:43.270] 🔄 VAE already on CUDA:0, skipping movement
+[17:02:43.271] 📊 After VAE loading for decoding:
+[17:02:43.271] 📊   [VRAM] 0.50GB allocated / 36.25GB reserved / Peak: 0.50GB / 93.44GB free / 139.80GB total
+[17:02:43.271] 📊   [RAM] 5.67GB process / 156.86GB others / 1852.82GB free / 2015.35GB total
+[17:02:43.271] 📊   Memory changes: RAM -0.09GB
+[17:02:43.271] 📊 Resetting VRAM peak memory statistics
+[17:02:43.271] 🎨 Decoding batch 1/1
+[17:02:43.271] 🔄   Moving upscaled_latent_1 from CPU to CUDA:0 (VAE decoding)
+[17:02:43.274] ℹ️   Latents shape: torch.Size([1, 21, 136, 246, 16])
+[17:02:43.376] 🧹 Starting BlockSwap cleanup
+[17:02:43.377] ✅ BlockSwap cleanup complete
+[17:02:43.379] 🧹 DiT model deleted
+[17:02:43.379] 🧹 Cleaned up text embeddings: texts_pos, texts_neg
+[17:02:43.379] ⚡ Phase 2: DiT upscaling complete: 37.90s
+[17:02:43.379] ⚡   └─ Upscaled batch 1: 35.07s
+[17:02:43.379] ⚡     └─ DiT inference 1: 35.06s
+[17:02:43.379] ⚡   └─ DiT moved to CPU: 1.98s
+[17:02:43.379] ⚡   └─ DiT materialized: 0.84s
+[17:02:43.379] ⚡     └─ DiT weights loaded from file: 0.82s
+[17:02:43.379] ⚡     └─ DiT weights materialized: 0.01s
+[17:02:43.380] 📊 After phase 2 (DiT upscaling):
+[17:02:43.380] 📊   [VRAM] 0.50GB allocated / 35.31GB reserved / Peak: 32.30GB / 94.59GB free / 139.80GB total
+[17:02:43.380] 📊   [RAM] 5.73GB process / 157.04GB others / 1852.58GB free / 2015.35GB total
+[17:02:43.380] 📊   Memory changes: VRAM -7.18GB, RAM +3.63GB
+[17:02:43.380] 📊 Resetting VRAM peak memory statistics
+[17:02:43.388]  
+[17:02:43.388]  ━━━━━━━━ Phase 3: VAE decoding ━━━━━━━━
+[17:02:43.388] 🔧 Pre-allocating output tensor: 34 frames, 1962x1080px, RGB (0.40GB)
+[17:02:43.388] 🎯 Model precision: VAE=torch.bfloat16, compute=torch.bfloat16
+[17:02:43.388] 🔄 VAE already on CUDA:0, skipping movement
+[17:02:43.389] 📊 After VAE loading for decoding:
+[17:02:43.389] 📊   [VRAM] 0.50GB allocated / 35.31GB reserved / Peak: 0.50GB / 94.59GB free / 139.80GB total
+[17:02:43.389] 📊   [RAM] 5.64GB process / 157.10GB others / 1852.60GB free / 2015.35GB total
+[17:02:43.389] 📊   Memory changes: RAM -0.09GB
+[17:02:43.389] 📊 Resetting VRAM peak memory statistics
+[17:02:43.389] 🎨 Decoding batch 1/1
+[17:02:43.389] 🔄   Moving upscaled_latent_1 from CPU to CUDA:0 (VAE decoding)
+[17:02:43.392] ℹ️   Latents shape: torch.Size([1, 21, 136, 246, 16])
+[17:02:43.791] 🧹 Starting BlockSwap cleanup
+[17:02:43.791] ✅ BlockSwap cleanup complete
+[17:02:43.793] 🧹 DiT model deleted
+[17:02:43.793] 🧹 Cleaned up text embeddings: texts_pos, texts_neg
+[17:02:43.794] ⚡ Phase 2: DiT upscaling complete: 38.32s
+[17:02:43.794] ⚡   └─ Upscaled batch 1: 35.51s
+[17:02:43.794] ⚡     └─ DiT inference 1: 35.50s
+[17:02:43.794] ⚡   └─ DiT moved to CPU: 1.94s
+[17:02:43.794] ⚡   └─ DiT materialized: 0.86s
+[17:02:43.794] ⚡     └─ DiT weights loaded from file: 0.84s
+[17:02:43.794] ⚡     └─ DiT weights materialized: 0.01s
+[17:02:43.795] 📊 After phase 2 (DiT upscaling):
+[17:02:43.795] 📊   [VRAM] 0.50GB allocated / 36.22GB reserved / Peak: 33.06GB / 88.60GB free / 139.80GB total
+[17:02:43.795] 📊   [RAM] 5.76GB process / 157.26GB others / 1852.33GB free / 2015.35GB total
+[17:02:43.795] 📊   Memory changes: VRAM -7.18GB, RAM +3.64GB
+[17:02:43.795] 📊 Resetting VRAM peak memory statistics
+[17:02:43.801]  
+[17:02:43.801]  ━━━━━━━━ Phase 3: VAE decoding ━━━━━━━━
+[17:02:43.801] 🔧 Pre-allocating output tensor: 34 frames, 1962x1080px, RGB (0.40GB)
+[17:02:43.801] 🎯 Model precision: VAE=torch.bfloat16, compute=torch.bfloat16
+[17:02:43.801] 🔄 VAE already on CUDA:0, skipping movement
+[17:02:43.802] 📊 After VAE loading for decoding:
+[17:02:43.802] 📊   [VRAM] 0.50GB allocated / 36.22GB reserved / Peak: 0.50GB / 88.60GB free / 139.80GB total
+[17:02:43.802] 📊   [RAM] 5.67GB process / 157.35GB others / 1852.32GB free / 2015.35GB total
+[17:02:43.802] 📊   Memory changes: RAM -0.09GB
+[17:02:43.802] 📊 Resetting VRAM peak memory statistics
+[17:02:43.802] 🎨 Decoding batch 1/1
+[17:02:43.802] 🔄   Moving upscaled_latent_1 from CPU to CUDA:0 (VAE decoding)
+[17:02:43.805] ℹ️   Latents shape: torch.Size([1, 21, 136, 246, 16])
+EulerSampler: 100%|██████████| 1/1 [00:38<00:00, 38.13s/it]EulerSampler: 100%|██████████| 1/1 [00:38<00:00, 38.13s/it]
+[17:02:44.467] 🔄   Moving upscaled_latent_1 from CUDA:0 to CPU (storing upscaled latents for decoding)
+[17:02:44.479] 🧹 Cleaning up DiT components
+[17:02:44.481] 🔄 Moving DiT from CUDA:0 to CPU (releasing GPU memory)
+[17:02:46.442] 🧹 Starting BlockSwap cleanup
+[17:02:46.442] ✅ BlockSwap cleanup complete
+[17:02:46.445] 🧹 DiT model deleted
+[17:02:46.445] 🧹 Cleaned up text embeddings: texts_pos, texts_neg
+[17:02:46.445] ⚡ Phase 2: DiT upscaling complete: 40.95s
+[17:02:46.445] ⚡   └─ Upscaled batch 1: 38.14s
+[17:02:46.445] ⚡     └─ DiT inference 1: 38.13s
+[17:02:46.445] ⚡   └─ DiT moved to CPU: 1.96s
+[17:02:46.445] ⚡   └─ DiT materialized: 0.84s
+[17:02:46.445] ⚡     └─ DiT weights loaded from file: 0.82s
+[17:02:46.445] ⚡     └─ DiT weights materialized: 0.01s
+[17:02:46.446] 📊 After phase 2 (DiT upscaling):
+[17:02:46.446] 📊   [VRAM] 0.50GB allocated / 36.47GB reserved / Peak: 32.30GB / 88.35GB free / 139.80GB total
+[17:02:46.446] 📊   [RAM] 5.73GB process / 167.80GB others / 1841.82GB free / 2015.35GB total
+[17:02:46.446] 📊   Memory changes: VRAM -7.18GB, RAM +3.63GB
+[17:02:46.446] 📊 Resetting VRAM peak memory statistics
+[17:02:46.453]  
+[17:02:46.453]  ━━━━━━━━ Phase 3: VAE decoding ━━━━━━━━
+[17:02:46.453] 🔧 Pre-allocating output tensor: 34 frames, 1962x1080px, RGB (0.40GB)
+[17:02:46.453] 🎯 Model precision: VAE=torch.bfloat16, compute=torch.bfloat16
+[17:02:46.453] 🔄 VAE already on CUDA:0, skipping movement
+[17:02:46.454] 📊 After VAE loading for decoding:
+[17:02:46.454] 📊   [VRAM] 0.50GB allocated / 36.47GB reserved / Peak: 0.50GB / 88.35GB free / 139.80GB total
+[17:02:46.454] 📊   [RAM] 5.65GB process / 167.94GB others / 1841.76GB free / 2015.35GB total
+[17:02:46.454] 📊   Memory changes: RAM -0.08GB
+[17:02:46.454] 📊 Resetting VRAM peak memory statistics
+[17:02:46.454] 🎨 Decoding batch 1/1
+[17:02:46.454] 🔄   Moving upscaled_latent_1 from CPU to CUDA:0 (VAE decoding)
+[17:02:46.457] ℹ️   Latents shape: torch.Size([1, 21, 136, 246, 16])
+[17:03:15.108] ⚠️ [WARNING] OOM during InflatedCausalConv3d.concat_splits: Allocation on device 0 would exceed allowed memory. (out of memory)
+Currently allocated     : 51.08 GiB
+Requested               : 2.55 GiB
+Device limit            : 139.80 GiB
+Free (according to CUDA): 26.00 MiB
+PyTorch limit (set by user-supplied memory fraction)
+                        : 17179869184.00 GiB
+[17:03:15.108] ℹ️ Clearing memory and retrying
+[17:03:15.176] ⚠️ [WARNING] OOM during InflatedCausalConv3d.concat_splits: Allocation on device 0 would exceed allowed memory. (out of memory)
+Currently allocated     : 51.08 GiB
+Requested               : 2.55 GiB
+Device limit            : 139.80 GiB
+Free (according to CUDA): 19.56 MiB
+PyTorch limit (set by user-supplied memory fraction)
+                        : 17179869184.00 GiB
+[17:03:15.176] ℹ️ Clearing memory and retrying
+[17:03:15.219] 🧹 Clearing memory caches (deep)...
+[17:03:15.288] 🧹 Clearing memory caches (deep)...
+/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/_dynamo/variables/functions.py:2082: UserWarning: Dynamo does not know how to trace the builtin `gc.collect.` This function is either a Python builtin (e.g. _warnings.warn) or a third-party C/C++ Python extension (perhaps created with pybind).
+If it is a Python builtin, please file an issue on GitHub so the PyTorch team can add support for it and see the next case for a workaround.
+If it is a third-party C/C++ Python extension, please either wrap it into a PyTorch-understood custom operator (see https://pytorch.org/tutorials/advanced/custom_ops_landing_page.html for more details) or, if it is traceable, use `torch.compiler.allow_in_graph`.
+  torch._dynamo.utils.warn_once(explanation + "\n" + "\n".join(hints))
+/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/_dynamo/variables/functions.py:2082: UserWarning: Dynamo does not know how to trace the builtin `gc.collect.` This function is either a Python builtin (e.g. _warnings.warn) or a third-party C/C++ Python extension (perhaps created with pybind).
+If it is a Python builtin, please file an issue on GitHub so the PyTorch team can add support for it and see the next case for a workaround.
+If it is a third-party C/C++ Python extension, please either wrap it into a PyTorch-understood custom operator (see https://pytorch.org/tutorials/advanced/custom_ops_landing_page.html for more details) or, if it is traceable, use `torch.compiler.allow_in_graph`.
+  torch._dynamo.utils.warn_once(explanation + "\n" + "\n".join(hints))
+/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/_dynamo/variables/functions.py:2082: UserWarning: Dynamo does not know how to trace the builtin `builtins.__build_class__.` This function is either a Python builtin (e.g. _warnings.warn) or a third-party C/C++ Python extension (perhaps created with pybind).
+If it is a Python builtin, please file an issue on GitHub so the PyTorch team can add support for it and see the next case for a workaround.
+If it is a third-party C/C++ Python extension, please either wrap it into a PyTorch-understood custom operator (see https://pytorch.org/tutorials/advanced/custom_ops_landing_page.html for more details) or, if it is traceable, use `torch.compiler.allow_in_graph`.
+  torch._dynamo.utils.warn_once(explanation + "\n" + "\n".join(hints))
+/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/_dynamo/variables/functions.py:2082: UserWarning: Dynamo does not know how to trace the builtin `builtins.__build_class__.` This function is either a Python builtin (e.g. _warnings.warn) or a third-party C/C++ Python extension (perhaps created with pybind).
+If it is a Python builtin, please file an issue on GitHub so the PyTorch team can add support for it and see the next case for a workaround.
+If it is a third-party C/C++ Python extension, please either wrap it into a PyTorch-understood custom operator (see https://pytorch.org/tutorials/advanced/custom_ops_landing_page.html for more details) or, if it is traceable, use `torch.compiler.allow_in_graph`.
+  torch._dynamo.utils.warn_once(explanation + "\n" + "\n".join(hints))
+[17:03:17.134] 📊 After memory clearing:
+[17:03:17.134] 📊   [VRAM] 27.03GB allocated / 51.78GB reserved / Peak: 53.71GB / 6.33GB free / 139.80GB total
+[17:03:17.134] 📊   [RAM] 2.62GB process / 234.05GB others / 1778.68GB free / 2015.35GB total
+[17:03:17.135] 📊   Memory changes: VRAM +26.53GB, RAM -3.01GB
+[17:03:17.172] 📊 Resetting VRAM peak memory statistics
+[17:03:17.219] 📊 After memory clearing:
+[17:03:17.219] 📊   [VRAM] 27.03GB allocated / 51.81GB reserved / Peak: 53.71GB / 5.59GB free / 139.80GB total
+[17:03:17.219] 📊   [RAM] 2.71GB process / 234.09GB others / 1778.55GB free / 2015.35GB total
+[17:03:17.220] 📊   Memory changes: VRAM +26.53GB, RAM -3.00GB
+[17:03:17.234] ✅ Retry successful for InflatedCausalConv3d.concat_splits
+[17:03:17.262] 📊 Resetting VRAM peak memory statistics
+[17:03:17.318] ✅ Retry successful for InflatedCausalConv3d.concat_splits
+[17:03:20.477] ❌ [ERROR] Error in Phase 3 (Decoding): Allocation on device 0 would exceed allowed memory. (out of memory)
+Currently allocated     : 54.71 GiB
+Requested               : 2.55 GiB
+Device limit            : 139.80 GiB
+Free (according to CUDA): 11.56 MiB
+PyTorch limit (set by user-supplied memory fraction)
+                        : 17179869184.00 GiB
+[17:03:20.477] 🧹 Cleaning up VAE components
+[17:03:20.477] 🔄 Moving VAE from CUDA:0 to CPU (releasing GPU memory)
+[17:03:20.530] ❌ [ERROR] Error in Phase 3 (Decoding): Allocation on device 0 would exceed allowed memory. (out of memory)
+Currently allocated     : 54.71 GiB
+Requested               : 2.55 GiB
+Device limit            : 139.80 GiB
+Free (according to CUDA): 11.56 MiB
+PyTorch limit (set by user-supplied memory fraction)
+                        : 17179869184.00 GiB
+[17:03:20.530] 🧹 Cleaning up VAE components
+[17:03:20.531] 🔄 Moving VAE from CUDA:0 to CPU (releasing GPU memory)
+[17:03:20.544] ❌ [ERROR] Error in Phase 3 (Decoding): Allocation on device 0 would exceed allowed memory. (out of memory)
+Currently allocated     : 54.71 GiB
+Requested               : 2.55 GiB
+Device limit            : 139.80 GiB
+Free (according to CUDA): 19.56 MiB
+PyTorch limit (set by user-supplied memory fraction)
+                        : 17179869184.00 GiB
+[17:03:20.544] 🧹 Cleaning up VAE components
+[17:03:20.544] 🔄 Moving VAE from CUDA:0 to CPU (releasing GPU memory)
+[17:03:20.563] ❌ [ERROR] Error in Phase 3 (Decoding): Allocation on device 0 would exceed allowed memory. (out of memory)
+Currently allocated     : 57.27 GiB
+Requested               : 1.02 GiB
+Device limit            : 139.80 GiB
+Free (according to CUDA): 11.50 MiB
+PyTorch limit (set by user-supplied memory fraction)
+                        : 17179869184.00 GiB
+[17:03:20.563] 🧹 Cleaning up VAE components
+[17:03:20.563] 🔄 Moving VAE from CUDA:0 to CPU (releasing GPU memory)
+[17:03:20.626] ⚠️ [WARNING] OOM during InflatedCausalConv3d.pad_and_forward: Allocation on device 0 would exceed allowed memory. (out of memory)
+Currently allocated     : 57.28 GiB
+Requested               : 326.72 MiB
+Device limit            : 139.80 GiB
+Free (according to CUDA): 11.56 MiB
+PyTorch limit (set by user-supplied memory fraction)
+                        : 17179869184.00 GiB
+[17:03:20.626] ℹ️ Clearing memory and retrying
+[17:03:20.632] ✅ Cleared 28 VAE memory buffers
+[17:03:20.633] 🧹 VAE model deleted
+Process Process-4:
+Traceback (most recent call last):
+  File "/.uv/python_install/cpython-3.13.12-linux-x86_64-gnu/lib/python3.13/multiprocessing/process.py", line 313, in _bootstrap
+    self.run()
+    ~~~~~~~~^^
+  File "/.uv/python_install/cpython-3.13.12-linux-x86_64-gnu/lib/python3.13/multiprocessing/process.py", line 108, in run
+    self._target(*self._args, **self._kwargs)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/inference_cli.py", line 1184, in _worker_process
+    for result in _stream_video_chunks(
+                  ~~~~~~~~~~~~~~~~~~~~^
+        cap=cap,
+        ^^^^^^^^
+    ...<9 lines>...
+        log_prefix=f"[GPU {proc_idx}] "
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ):
+    ^
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/inference_cli.py", line 795, in _stream_video_chunks
+    result = _process_frames_core(
+        frames_tensor=frames.to(torch.float16),
+    ...<4 lines>...
+        perf=perf,
+    )
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/inference_cli.py", line 1097, in _process_frames_core
+    ctx = decode_all_batches(
+        runner, ctx=ctx, debug=debug, progress_callback=None,
+        cache_model=cache_vae
+    )
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/src/core/generation_phases.py", line 937, in decode_all_batches
+    samples = runner.vae_decode([upscaled_latent])
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/utils/_contextlib.py", line 124, in decorate_context
+    return func(*args, **kwargs)
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/src/core/infer.py", line 262, in vae_decode
+    sample = self.vae.decode(
+             ~~~~~~~~~~~~~~~^
+        latent,
+        ^^^^^^^
+        tiled=self.decode_tiled, tile_size=self.decode_tile_size,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        tile_overlap=self.decode_tile_overlap
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ).sample
+    ^
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/src/models/video_vae_v3/modules/attn_video_vae.py", line 1795, in decode
+    x = super().decode(z, return_dict=return_dict, tiled=tiled, tile_size=tile_size,
+        ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                      tile_overlap=tile_overlap).sample.squeeze(2)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/diffusers/utils/accelerate_utils.py", line 46, in wrapper
+    return method(self, *args, **kwargs)
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/src/models/video_vae_v3/modules/attn_video_vae.py", line 1304, in decode
+    decoded = self.slicing_decode(z)
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/src/models/video_vae_v3/modules/attn_video_vae.py", line 1382, in slicing_decode
+    self._decode(
+    ~~~~~~~~~~~~^
+        torch.cat((z[:, :, :1], z_slices[0]), dim=2),
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        memory_state=MemoryState.INITIALIZING
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/src/models/video_vae_v3/modules/attn_video_vae.py", line 1343, in _decode
+    output = self.decoder(_z, memory_state=memory_state)
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/_dynamo/eval_frame.py", line 471, in __call__
+    return super().__call__(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/nn/modules/module.py", line 1779, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/nn/modules/module.py", line 1790, in _call_impl
+    return forward_call(*args, **kwargs)
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/_dynamo/eval_frame.py", line 1015, in compile_wrapper
+    return fn(*args, **kwargs)
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/nn/modules/module.py", line 1779, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/nn/modules/module.py", line 1790, in _call_impl
+    return forward_call(*args, **kwargs)
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/src/models/video_vae_v3/modules/attn_video_vae.py", line 1090, in forward
+    sample = self.conv_in(sample, memory_state=memory_state)
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/src/models/video_vae_v3/modules/attn_video_vae.py", line 1123, in torch_dynamo_resume_in_forward_at_1090
+    sample = self.mid_block(sample, latent_embeds, memory_state=memory_state)
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/src/models/video_vae_v3/modules/attn_video_vae.py", line 1127, in torch_dynamo_resume_in_forward_at_1123
+    sample = up_block(sample, latent_embeds, memory_state=memory_state)
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/nn/modules/module.py", line 1779, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/nn/modules/module.py", line 1790, in _call_impl
+    return forward_call(*args, **kwargs)
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/src/models/video_vae_v3/modules/attn_video_vae.py", line 650, in forward
+    hidden_states = resnet(hidden_states, temb=None, memory_state=memory_state)
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/nn/modules/module.py", line 1779, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/nn/modules/module.py", line 1790, in _call_impl
+    return forward_call(*args, **kwargs)
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/src/models/video_vae_v3/modules/attn_video_vae.py", line 408, in forward
+    def forward(
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/_dynamo/eval_frame.py", line 1252, in _fn
+    return fn(*args, **kwargs)
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/_functorch/aot_autograd.py", line 1200, in forward
+    return compiled_fn(full_args)
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/_functorch/_aot_autograd/runtime_wrappers.py", line 2295, in __call__
+    return self.compiled_fn(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/_functorch/_aot_autograd/runtime_wrappers.py", line 580, in runtime_wrapper
+    all_outs = call_func_at_runtime_with_args(
+        compiled_fn, args, disable_amp=disable_amp, steal_args=True
+    )
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/_functorch/_aot_autograd/utils.py", line 138, in call_func_at_runtime_with_args
+    out = normalize_as_list(f(args))
+                            ~^^^^^^
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/_functorch/_aot_autograd/runtime_wrappers.py", line 783, in wrapper
+    return compiled_fn(runtime_args)
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/_inductor/output_code.py", line 656, in __call__
+    return self.current_callable(inputs)
+           ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/_inductor/utils.py", line 3367, in run
+    out = model(new_inputs)
+  File "/tmp/torchinductor_root/sh/cshhemxrx4wuzf7tzyj6gwtelldo46cpbolgtzt7wqlgtjwqm2bw.py", line 791, in call
+    buf25 = empty_strided_cuda((1, 128, 5, 1088, 1968), (1370357760, 2141184, 274071552, 1968, 1), torch.bfloat16)
+torch.OutOfMemoryError: Allocation on device 0 would exceed allowed memory. (out of memory)
+Currently allocated     : 54.71 GiB
+Requested               : 2.55 GiB
+Device limit            : 139.80 GiB
+Free (according to CUDA): 11.56 MiB
+PyTorch limit (set by user-supplied memory fraction)
+                        : 17179869184.00 GiB
+[17:03:20.640] ⚠️ [WARNING] OOM during InflatedCausalConv3d.pad_and_forward: Allocation on device 0 would exceed allowed memory. (out of memory)
+Currently allocated     : 56.83 GiB
+Requested               : 467.97 MiB
+Device limit            : 139.80 GiB
+Free (according to CUDA): 11.56 MiB
+PyTorch limit (set by user-supplied memory fraction)
+                        : 17179869184.00 GiB
+[17:03:20.640] ℹ️ Clearing memory and retrying
+[17:03:20.718] ✅ Cleared 28 VAE memory buffers
+[17:03:20.719] 🧹 VAE model deleted
+Process Process-7:
+Traceback (most recent call last):
+  File "/.uv/python_install/cpython-3.13.12-linux-x86_64-gnu/lib/python3.13/multiprocessing/process.py", line 313, in _bootstrap
+    self.run()
+    ~~~~~~~~^^
+  File "/.uv/python_install/cpython-3.13.12-linux-x86_64-gnu/lib/python3.13/multiprocessing/process.py", line 108, in run
+    self._target(*self._args, **self._kwargs)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/inference_cli.py", line 1184, in _worker_process
+    for result in _stream_video_chunks(
+                  ~~~~~~~~~~~~~~~~~~~~^
+        cap=cap,
+        ^^^^^^^^
+    ...<9 lines>...
+        log_prefix=f"[GPU {proc_idx}] "
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ):
+    ^
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/inference_cli.py", line 795, in _stream_video_chunks
+    result = _process_frames_core(
+        frames_tensor=frames.to(torch.float16),
+    ...<4 lines>...
+        perf=perf,
+    )
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/inference_cli.py", line 1097, in _process_frames_core
+    ctx = decode_all_batches(
+        runner, ctx=ctx, debug=debug, progress_callback=None,
+        cache_model=cache_vae
+    )
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/src/core/generation_phases.py", line 937, in decode_all_batches
+    samples = runner.vae_decode([upscaled_latent])
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/utils/_contextlib.py", line 124, in decorate_context
+    return func(*args, **kwargs)
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/src/core/infer.py", line 262, in vae_decode
+    sample = self.vae.decode(
+             ~~~~~~~~~~~~~~~^
+        latent,
+        ^^^^^^^
+        tiled=self.decode_tiled, tile_size=self.decode_tile_size,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        tile_overlap=self.decode_tile_overlap
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ).sample
+    ^
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/src/models/video_vae_v3/modules/attn_video_vae.py", line 1795, in decode
+    x = super().decode(z, return_dict=return_dict, tiled=tiled, tile_size=tile_size,
+        ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                      tile_overlap=tile_overlap).sample.squeeze(2)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/diffusers/utils/accelerate_utils.py", line 46, in wrapper
+    return method(self, *args, **kwargs)
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/src/models/video_vae_v3/modules/attn_video_vae.py", line 1304, in decode
+    decoded = self.slicing_decode(z)
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/src/models/video_vae_v3/modules/attn_video_vae.py", line 1382, in slicing_decode
+    self._decode(
+    ~~~~~~~~~~~~^
+        torch.cat((z[:, :, :1], z_slices[0]), dim=2),
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        memory_state=MemoryState.INITIALIZING
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/src/models/video_vae_v3/modules/attn_video_vae.py", line 1343, in _decode
+    output = self.decoder(_z, memory_state=memory_state)
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/_dynamo/eval_frame.py", line 471, in __call__
+    return super().__call__(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/nn/modules/module.py", line 1779, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/nn/modules/module.py", line 1790, in _call_impl
+    return forward_call(*args, **kwargs)
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/_dynamo/eval_frame.py", line 1015, in compile_wrapper
+    return fn(*args, **kwargs)
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/nn/modules/module.py", line 1779, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/nn/modules/module.py", line 1790, in _call_impl
+    return forward_call(*args, **kwargs)
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/src/models/video_vae_v3/modules/attn_video_vae.py", line 1090, in forward
+    sample = self.conv_in(sample, memory_state=memory_state)
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/src/models/video_vae_v3/modules/attn_video_vae.py", line 1123, in torch_dynamo_resume_in_forward_at_1090
+    sample = self.mid_block(sample, latent_embeds, memory_state=memory_state)
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/src/models/video_vae_v3/modules/attn_video_vae.py", line 1127, in torch_dynamo_resume_in_forward_at_1123
+    sample = up_block(sample, latent_embeds, memory_state=memory_state)
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/nn/modules/module.py", line 1779, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/nn/modules/module.py", line 1790, in _call_impl
+    return forward_call(*args, **kwargs)
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/src/models/video_vae_v3/modules/attn_video_vae.py", line 650, in forward
+    hidden_states = resnet(hidden_states, temb=None, memory_state=memory_state)
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/nn/modules/module.py", line 1779, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/nn/modules/module.py", line 1790, in _call_impl
+    return forward_call(*args, **kwargs)
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/src/models/video_vae_v3/modules/attn_video_vae.py", line 433, in forward
+    hidden_states = self.conv1(hidden_states, memory_state=memory_state)
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/nn/modules/module.py", line 1779, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/nn/modules/module.py", line 1790, in _call_impl
+    return forward_call(*args, **kwargs)
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/src/models/video_vae_v3/modules/causal_inflation_lib.py", line 227, in forward
+    return self.slicing_forward(input, memory_state)
+           ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/src/models/video_vae_v3/modules/causal_inflation_lib.py", line 261, in slicing_forward
+    cache = cache_send_recv(
+        input, cache_size=cache_size, memory=self.memory, times=self.temporal_padding * 2
+    )
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/src/models/video_vae_v3/modules/context_parallel_lib.py", line 65, in cache_send_recv
+    recv_buffer = torch.tile(tensor[0][:, :, :1], tile_repeat)
+torch.OutOfMemoryError: Allocation on device 0 would exceed allowed memory. (out of memory)
+Currently allocated     : 57.27 GiB
+Requested               : 1.02 GiB
+Device limit            : 139.80 GiB
+Free (according to CUDA): 11.50 MiB
+PyTorch limit (set by user-supplied memory fraction)
+                        : 17179869184.00 GiB
+[17:03:20.766] 🧹 Clearing memory caches (deep)...
+[17:03:20.769] 🧹 Clearing memory caches (deep)...
+[17:03:20.900] ✅ Cleared 28 VAE memory buffers
+[17:03:20.901] 🧹 VAE model deleted
+Process Process-2:
+Traceback (most recent call last):
+  File "/.uv/python_install/cpython-3.13.12-linux-x86_64-gnu/lib/python3.13/multiprocessing/process.py", line 313, in _bootstrap
+    self.run()
+    ~~~~~~~~^^
+  File "/.uv/python_install/cpython-3.13.12-linux-x86_64-gnu/lib/python3.13/multiprocessing/process.py", line 108, in run
+    self._target(*self._args, **self._kwargs)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/inference_cli.py", line 1184, in _worker_process
+    for result in _stream_video_chunks(
+                  ~~~~~~~~~~~~~~~~~~~~^
+        cap=cap,
+        ^^^^^^^^
+    ...<9 lines>...
+        log_prefix=f"[GPU {proc_idx}] "
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ):
+    ^
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/inference_cli.py", line 795, in _stream_video_chunks
+    result = _process_frames_core(
+        frames_tensor=frames.to(torch.float16),
+    ...<4 lines>...
+        perf=perf,
+    )
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/inference_cli.py", line 1097, in _process_frames_core
+    ctx = decode_all_batches(
+        runner, ctx=ctx, debug=debug, progress_callback=None,
+        cache_model=cache_vae
+    )
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/src/core/generation_phases.py", line 937, in decode_all_batches
+    samples = runner.vae_decode([upscaled_latent])
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/utils/_contextlib.py", line 124, in decorate_context
+    return func(*args, **kwargs)
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/src/core/infer.py", line 262, in vae_decode
+    sample = self.vae.decode(
+             ~~~~~~~~~~~~~~~^
+        latent,
+        ^^^^^^^
+        tiled=self.decode_tiled, tile_size=self.decode_tile_size,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        tile_overlap=self.decode_tile_overlap
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ).sample
+    ^
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/src/models/video_vae_v3/modules/attn_video_vae.py", line 1795, in decode
+    x = super().decode(z, return_dict=return_dict, tiled=tiled, tile_size=tile_size,
+        ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                      tile_overlap=tile_overlap).sample.squeeze(2)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/diffusers/utils/accelerate_utils.py", line 46, in wrapper
+    return method(self, *args, **kwargs)
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/src/models/video_vae_v3/modules/attn_video_vae.py", line 1304, in decode
+    decoded = self.slicing_decode(z)
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/src/models/video_vae_v3/modules/attn_video_vae.py", line 1382, in slicing_decode
+    self._decode(
+    ~~~~~~~~~~~~^
+        torch.cat((z[:, :, :1], z_slices[0]), dim=2),
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        memory_state=MemoryState.INITIALIZING
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/src/models/video_vae_v3/modules/attn_video_vae.py", line 1343, in _decode
+    output = self.decoder(_z, memory_state=memory_state)
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/_dynamo/eval_frame.py", line 471, in __call__
+    return super().__call__(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/nn/modules/module.py", line 1779, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/nn/modules/module.py", line 1790, in _call_impl
+    return forward_call(*args, **kwargs)
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/_dynamo/eval_frame.py", line 1015, in compile_wrapper
+    return fn(*args, **kwargs)
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/nn/modules/module.py", line 1779, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/nn/modules/module.py", line 1790, in _call_impl
+    return forward_call(*args, **kwargs)
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/src/models/video_vae_v3/modules/attn_video_vae.py", line 1090, in forward
+    sample = self.conv_in(sample, memory_state=memory_state)
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/src/models/video_vae_v3/modules/attn_video_vae.py", line 1123, in torch_dynamo_resume_in_forward_at_1090
+    sample = self.mid_block(sample, latent_embeds, memory_state=memory_state)
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/src/models/video_vae_v3/modules/attn_video_vae.py", line 1127, in torch_dynamo_resume_in_forward_at_1123
+    sample = up_block(sample, latent_embeds, memory_state=memory_state)
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/nn/modules/module.py", line 1779, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/nn/modules/module.py", line 1790, in _call_impl
+    return forward_call(*args, **kwargs)
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/src/models/video_vae_v3/modules/attn_video_vae.py", line 650, in forward
+    hidden_states = resnet(hidden_states, temb=None, memory_state=memory_state)
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/nn/modules/module.py", line 1779, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/nn/modules/module.py", line 1790, in _call_impl
+    return forward_call(*args, **kwargs)
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/src/models/video_vae_v3/modules/attn_video_vae.py", line 408, in forward
+    def forward(
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/_dynamo/eval_frame.py", line 1252, in _fn
+    return fn(*args, **kwargs)
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/_functorch/aot_autograd.py", line 1200, in forward
+    return compiled_fn(full_args)
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/_functorch/_aot_autograd/runtime_wrappers.py", line 2295, in __call__
+    return self.compiled_fn(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/_functorch/_aot_autograd/runtime_wrappers.py", line 580, in runtime_wrapper
+    all_outs = call_func_at_runtime_with_args(
+        compiled_fn, args, disable_amp=disable_amp, steal_args=True
+    )
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/_functorch/_aot_autograd/utils.py", line 138, in call_func_at_runtime_with_args
+    out = normalize_as_list(f(args))
+                            ~^^^^^^
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/_functorch/_aot_autograd/runtime_wrappers.py", line 783, in wrapper
+    return compiled_fn(runtime_args)
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/_inductor/output_code.py", line 656, in __call__
+    return self.current_callable(inputs)
+           ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/_inductor/utils.py", line 3367, in run
+    out = model(new_inputs)
+  File "/tmp/torchinductor_root/sh/cshhemxrx4wuzf7tzyj6gwtelldo46cpbolgtzt7wqlgtjwqm2bw.py", line 791, in call
+    buf25 = empty_strided_cuda((1, 128, 5, 1088, 1968), (1370357760, 2141184, 274071552, 1968, 1), torch.bfloat16)
+torch.OutOfMemoryError: Allocation on device 0 would exceed allowed memory. (out of memory)
+Currently allocated     : 54.71 GiB
+Requested               : 2.55 GiB
+Device limit            : 139.80 GiB
+Free (according to CUDA): 19.56 MiB
+PyTorch limit (set by user-supplied memory fraction)
+                        : 17179869184.00 GiB
+/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/_dynamo/variables/functions.py:2082: UserWarning: Dynamo does not know how to trace the builtin `gc.collect.` This function is either a Python builtin (e.g. _warnings.warn) or a third-party C/C++ Python extension (perhaps created with pybind).
+If it is a Python builtin, please file an issue on GitHub so the PyTorch team can add support for it and see the next case for a workaround.
+If it is a third-party C/C++ Python extension, please either wrap it into a PyTorch-understood custom operator (see https://pytorch.org/tutorials/advanced/custom_ops_landing_page.html for more details) or, if it is traceable, use `torch.compiler.allow_in_graph`.
+  torch._dynamo.utils.warn_once(explanation + "\n" + "\n".join(hints))
+/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/_dynamo/variables/functions.py:2082: UserWarning: Dynamo does not know how to trace the builtin `gc.collect.` This function is either a Python builtin (e.g. _warnings.warn) or a third-party C/C++ Python extension (perhaps created with pybind).
+If it is a Python builtin, please file an issue on GitHub so the PyTorch team can add support for it and see the next case for a workaround.
+If it is a third-party C/C++ Python extension, please either wrap it into a PyTorch-understood custom operator (see https://pytorch.org/tutorials/advanced/custom_ops_landing_page.html for more details) or, if it is traceable, use `torch.compiler.allow_in_graph`.
+  torch._dynamo.utils.warn_once(explanation + "\n" + "\n".join(hints))
+[17:03:21.248] ✅ Cleared 28 VAE memory buffers
+[17:03:21.249] 🧹 VAE model deleted
+Process Process-3:
+Traceback (most recent call last):
+  File "/.uv/python_install/cpython-3.13.12-linux-x86_64-gnu/lib/python3.13/multiprocessing/process.py", line 313, in _bootstrap
+    self.run()
+    ~~~~~~~~^^
+  File "/.uv/python_install/cpython-3.13.12-linux-x86_64-gnu/lib/python3.13/multiprocessing/process.py", line 108, in run
+    self._target(*self._args, **self._kwargs)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/inference_cli.py", line 1184, in _worker_process
+    for result in _stream_video_chunks(
+                  ~~~~~~~~~~~~~~~~~~~~^
+        cap=cap,
+        ^^^^^^^^
+    ...<9 lines>...
+        log_prefix=f"[GPU {proc_idx}] "
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ):
+    ^
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/inference_cli.py", line 795, in _stream_video_chunks
+    result = _process_frames_core(
+        frames_tensor=frames.to(torch.float16),
+    ...<4 lines>...
+        perf=perf,
+    )
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/inference_cli.py", line 1097, in _process_frames_core
+    ctx = decode_all_batches(
+        runner, ctx=ctx, debug=debug, progress_callback=None,
+        cache_model=cache_vae
+    )
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/src/core/generation_phases.py", line 937, in decode_all_batches
+    samples = runner.vae_decode([upscaled_latent])
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/utils/_contextlib.py", line 124, in decorate_context
+    return func(*args, **kwargs)
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/src/core/infer.py", line 262, in vae_decode
+    sample = self.vae.decode(
+             ~~~~~~~~~~~~~~~^
+        latent,
+        ^^^^^^^
+        tiled=self.decode_tiled, tile_size=self.decode_tile_size,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        tile_overlap=self.decode_tile_overlap
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ).sample
+    ^
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/src/models/video_vae_v3/modules/attn_video_vae.py", line 1795, in decode
+    x = super().decode(z, return_dict=return_dict, tiled=tiled, tile_size=tile_size,
+        ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                      tile_overlap=tile_overlap).sample.squeeze(2)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/diffusers/utils/accelerate_utils.py", line 46, in wrapper
+    return method(self, *args, **kwargs)
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/src/models/video_vae_v3/modules/attn_video_vae.py", line 1304, in decode
+    decoded = self.slicing_decode(z)
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/src/models/video_vae_v3/modules/attn_video_vae.py", line 1382, in slicing_decode
+    self._decode(
+    ~~~~~~~~~~~~^
+        torch.cat((z[:, :, :1], z_slices[0]), dim=2),
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        memory_state=MemoryState.INITIALIZING
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/src/models/video_vae_v3/modules/attn_video_vae.py", line 1343, in _decode
+    output = self.decoder(_z, memory_state=memory_state)
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/_dynamo/eval_frame.py", line 471, in __call__
+    return super().__call__(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/nn/modules/module.py", line 1779, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/nn/modules/module.py", line 1790, in _call_impl
+    return forward_call(*args, **kwargs)
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/_dynamo/eval_frame.py", line 1015, in compile_wrapper
+    return fn(*args, **kwargs)
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/nn/modules/module.py", line 1779, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/nn/modules/module.py", line 1790, in _call_impl
+    return forward_call(*args, **kwargs)
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/src/models/video_vae_v3/modules/attn_video_vae.py", line 1090, in forward
+    sample = self.conv_in(sample, memory_state=memory_state)
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/src/models/video_vae_v3/modules/attn_video_vae.py", line 1123, in torch_dynamo_resume_in_forward_at_1090
+    sample = self.mid_block(sample, latent_embeds, memory_state=memory_state)
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/src/models/video_vae_v3/modules/attn_video_vae.py", line 1127, in torch_dynamo_resume_in_forward_at_1123
+    sample = up_block(sample, latent_embeds, memory_state=memory_state)
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/nn/modules/module.py", line 1779, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/nn/modules/module.py", line 1790, in _call_impl
+    return forward_call(*args, **kwargs)
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/src/models/video_vae_v3/modules/attn_video_vae.py", line 650, in forward
+    hidden_states = resnet(hidden_states, temb=None, memory_state=memory_state)
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/nn/modules/module.py", line 1779, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/nn/modules/module.py", line 1790, in _call_impl
+    return forward_call(*args, **kwargs)
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/src/models/video_vae_v3/modules/attn_video_vae.py", line 408, in forward
+    def forward(
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/_dynamo/eval_frame.py", line 1252, in _fn
+    return fn(*args, **kwargs)
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/_functorch/aot_autograd.py", line 1200, in forward
+    return compiled_fn(full_args)
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/_functorch/_aot_autograd/runtime_wrappers.py", line 580, in runtime_wrapper
+    all_outs = call_func_at_runtime_with_args(
+        compiled_fn, args, disable_amp=disable_amp, steal_args=True
+    )
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/_functorch/_aot_autograd/utils.py", line 138, in call_func_at_runtime_with_args
+    out = normalize_as_list(f(args))
+                            ~^^^^^^
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/_functorch/_aot_autograd/runtime_wrappers.py", line 2295, in __call__
+    return self.compiled_fn(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/_functorch/_aot_autograd/runtime_wrappers.py", line 783, in wrapper
+    return compiled_fn(runtime_args)
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/_functorch/_aot_autograd/runtime_wrappers.py", line 1011, in inner_fn
+    outs = compiled_fn(args)
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/_inductor/output_code.py", line 656, in __call__
+    return self.current_callable(inputs)
+           ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^
+  File "/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/_inductor/utils.py", line 3367, in run
+    out = model(new_inputs)
+  File "/tmp/torchinductor_root/sh/cshhemxrx4wuzf7tzyj6gwtelldo46cpbolgtzt7wqlgtjwqm2bw.py", line 791, in call
+    buf25 = empty_strided_cuda((1, 128, 5, 1088, 1968), (1370357760, 2141184, 274071552, 1968, 1), torch.bfloat16)
+torch.OutOfMemoryError: Allocation on device 0 would exceed allowed memory. (out of memory)
+Currently allocated     : 54.71 GiB
+Requested               : 2.55 GiB
+Device limit            : 139.80 GiB
+Free (according to CUDA): 11.56 MiB
+PyTorch limit (set by user-supplied memory fraction)
+                        : 17179869184.00 GiB
+/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/_dynamo/variables/functions.py:2082: UserWarning: Dynamo does not know how to trace the builtin `builtins.__build_class__.` This function is either a Python builtin (e.g. _warnings.warn) or a third-party C/C++ Python extension (perhaps created with pybind).
+If it is a Python builtin, please file an issue on GitHub so the PyTorch team can add support for it and see the next case for a workaround.
+If it is a third-party C/C++ Python extension, please either wrap it into a PyTorch-understood custom operator (see https://pytorch.org/tutorials/advanced/custom_ops_landing_page.html for more details) or, if it is traceable, use `torch.compiler.allow_in_graph`.
+  torch._dynamo.utils.warn_once(explanation + "\n" + "\n".join(hints))
+/workspace/sun/ComfyUI-SeedVR2_VideoUpscaler/.venv/lib/python3.13/site-packages/torch/_dynamo/variables/functions.py:2082: UserWarning: Dynamo does not know how to trace the builtin `builtins.__build_class__.` This function is either a Python builtin (e.g. _warnings.warn) or a third-party C/C++ Python extension (perhaps created with pybind).
+If it is a Python builtin, please file an issue on GitHub so the PyTorch team can add support for it and see the next case for a workaround.
+If it is a third-party C/C++ Python extension, please either wrap it into a PyTorch-understood custom operator (see https://pytorch.org/tutorials/advanced/custom_ops_landing_page.html for more details) or, if it is traceable, use `torch.compiler.allow_in_graph`.
+  torch._dynamo.utils.warn_once(explanation + "\n" + "\n".join(hints))
+[17:03:22.625] 📊 After memory clearing:
+[17:03:22.625] 📊   [VRAM] 28.12GB allocated / 57.94GB reserved / Peak: 57.41GB / 0.17GB free / 139.80GB total
+[17:03:22.625] 📊   [RAM] 6.65GB process / 216.40GB others / 1792.29GB free / 2015.35GB total
+[17:03:22.625] 📊   Memory changes: VRAM +27.62GB, RAM +1.00GB
+[17:03:22.644] 📊 Resetting VRAM peak memory statistics
+[17:03:22.673] ✅ Retry successful for InflatedCausalConv3d.pad_and_forward
+[17:03:22.885] 📊 After memory clearing:
+[17:03:22.885] 📊   [VRAM] 28.63GB allocated / 57.44GB reserved / Peak: 57.43GB / 0.67GB free / 139.80GB total
+[17:03:22.885] 📊   [RAM] 6.66GB process / 216.37GB others / 1792.32GB free / 2015.35GB total
+[17:03:22.885] 📊   Memory changes: VRAM +28.13GB, RAM +1.00GB
+[17:03:22.905] 📊 Resetting VRAM peak memory statistics
+[17:03:22.941] ✅ Retry successful for InflatedCausalConv3d.pad_and_forward
+[17:03:43.071] ⚠️ [WARNING] OOM during InflatedCausalConv3d.concat_splits: Allocation on device 0 would exceed allowed memory. (out of memory)
+Currently allocated     : 53.35 GiB
+Requested               : 1.02 GiB
+Device limit            : 139.80 GiB
+Free (according to CUDA): 18.00 MiB
+PyTorch limit (set by user-supplied memory fraction)
+                        : 17179869184.00 GiB
+[17:03:43.071] ℹ️ Clearing memory and retrying
+[17:03:43.071] 🧹 Clearing memory caches (deep)...
+[17:03:43.106] ⚠️ [WARNING] OOM during InflatedCausalConv3d.concat_splits: Allocation on device 0 would exceed allowed memory. (out of memory)
+Currently allocated     : 54.37 GiB
+Requested               : 1.02 GiB
+Device limit            : 139.80 GiB
+Free (according to CUDA): 11.56 MiB
+PyTorch limit (set by user-supplied memory fraction)
+                        : 17179869184.00 GiB
+[17:03:43.106] ℹ️ Clearing memory and retrying
+[17:03:43.106] 🧹 Clearing memory caches (deep)...
+[17:03:44.585] 📊 After memory clearing:
+[17:03:44.585] 📊   [VRAM] 24.92GB allocated / 58.09GB reserved / Peak: 56.19GB / 6.33GB free / 139.80GB total
+[17:03:44.585] 📊   [RAM] 6.75GB process / 195.82GB others / 1812.79GB free / 2015.35GB total
+[17:03:44.585] 📊   Memory changes: VRAM -2.11GB, RAM +4.13GB
+[17:03:44.585] 📊 Resetting VRAM peak memory statistics
+[17:03:44.585] ✅ Retry successful for InflatedCausalConv3d.concat_splits
+[17:03:44.624] 📊 After memory clearing:
+[17:03:44.624] 📊   [VRAM] 23.89GB allocated / 57.38GB reserved / Peak: 55.17GB / 5.59GB free / 139.80GB total
+[17:03:44.624] 📊   [RAM] 6.83GB process / 195.79GB others / 1812.73GB free / 2015.35GB total
+[17:03:44.624] 📊   Memory changes: VRAM -3.13GB, RAM +4.13GB
+[17:03:44.624] 📊 Resetting VRAM peak memory statistics
+[17:03:44.624] ✅ Retry successful for InflatedCausalConv3d.concat_splits
+[17:04:01.925] ⚠️ [WARNING] OOM during InflatedCausalConv3d.pad_and_forward: Allocation on device 0 would exceed allowed memory. (out of memory)
+Currently allocated     : 54.40 GiB
+Requested               : 464.60 MiB
+Device limit            : 139.80 GiB
+Free (according to CUDA): 16.00 MiB
+PyTorch limit (set by user-supplied memory fraction)
+                        : 17179869184.00 GiB
+[17:04:01.925] ℹ️ Clearing memory and retrying
+[17:04:01.974] 🧹 Clearing memory caches (deep)...
+[17:04:01.997] ⚠️ [WARNING] OOM during InflatedCausalConv3d.concat_splits: Allocation on device 0 would exceed allowed memory. (out of memory)
+Currently allocated     : 53.81 GiB
+Requested               : 2.04 GiB
+Device limit            : 139.80 GiB
+Free (according to CUDA): 9.56 MiB
+PyTorch limit (set by user-supplied memory fraction)
+                        : 17179869184.00 GiB
+[17:04:01.997] ℹ️ Clearing memory and retrying
+[17:04:01.997] 🧹 Clearing memory caches (deep)...
+[17:04:03.342] 📊 After memory clearing:
+[17:04:03.342] 📊   [VRAM] 29.57GB allocated / 58.09GB reserved / Peak: 56.19GB / 6.33GB free / 139.80GB total
+[17:04:03.342] 📊   [RAM] 6.79GB process / 196.19GB others / 1812.37GB free / 2015.35GB total
+[17:04:03.342] 📊   Memory changes: VRAM +4.66GB, RAM +0.05GB
+[17:04:03.342] 📊 Resetting VRAM peak memory statistics
+[17:04:03.342] ✅ Retry successful for InflatedCausalConv3d.concat_splits
+[17:04:03.399] 📊 After memory clearing:
+[17:04:03.399] 📊   [VRAM] 30.16GB allocated / 55.38GB reserved / Peak: 55.56GB / 5.59GB free / 139.80GB total
+[17:04:03.399] 📊   [RAM] 6.87GB process / 196.11GB others / 1812.37GB free / 2015.35GB total
+[17:04:03.399] 📊   Memory changes: VRAM +6.27GB, RAM +0.04GB
+[17:04:03.399] 📊 Resetting VRAM peak memory statistics
+[17:04:03.400] ✅ Retry successful for InflatedCausalConv3d.pad_and_forward
+[17:04:08.930] ⚠️ [WARNING] OOM during InflatedCausalConv3d.concat_splits: Allocation on device 0 would exceed allowed memory. (out of memory)
+Currently allocated     : 46.24 GiB
+Requested               : 4.08 GiB
+Device limit            : 139.80 GiB
+Free (according to CUDA): 9.56 MiB
+PyTorch limit (set by user-supplied memory fraction)
+                        : 17179869184.00 GiB[17:04:08.930] ⚠️ [WARNING] OOM during InflatedCausalConv3d.concat_splits: Allocation on device 0 would exceed allowed memory. (out of memory)
+Currently allocated     : 46.24 GiB
+Requested               : 4.08 GiB
+Device limit            : 139.80 GiB
+Free (according to CUDA): 9.56 MiB
+PyTorch limit (set by user-supplied memory fraction)
+                        : 17179869184.00 GiB
+
+[17:04:08.931] ℹ️ Clearing memory and retrying[17:04:08.931] ℹ️ Clearing memory and retrying
+
+[17:04:08.967] 🧹 Clearing memory caches (deep)...
+[17:04:08.968] 🧹 Clearing memory caches (deep)...
+[17:04:11.065] 📊 After memory clearing:
+[17:04:11.065] 📊   [VRAM] 31.88GB allocated / 47.34GB reserved / Peak: 50.27GB / 0.67GB free / 139.80GB total
+[17:04:11.065] 📊   [RAM] 6.82GB process / 195.18GB others / 1813.35GB free / 2015.35GB total
+[17:04:11.065] 📊   Memory changes: VRAM +3.25GB, RAM +0.15GB
+[17:04:11.065] 📊 Resetting VRAM peak memory statistics
+[17:04:11.065] ✅ Retry successful for InflatedCausalConv3d.concat_splits
+[17:04:11.086] 📊 After memory clearing:
+[17:04:11.087] 📊   [VRAM] 31.88GB allocated / 47.41GB reserved / Peak: 50.27GB / 0.17GB free / 139.80GB total
+[17:04:11.087] 📊   [RAM] 6.81GB process / 195.25GB others / 1813.30GB free / 2015.35GB total
+[17:04:11.087] 📊   Memory changes: VRAM +3.76GB, RAM +0.16GB
+[17:04:11.087] 📊 Resetting VRAM peak memory statistics
+[17:04:11.087] ✅ Retry successful for InflatedCausalConv3d.concat_splits
+[17:04:29.351] 📹   Trimming temporal padding: 42 frames removed (81 → 39)
+[17:04:29.351] 📹   Trimming spatial padding: 1968x1088 → 1962x1080
+[17:04:29.351] 🔄   Moving sample_1 from CUDA:0 to CPU (writing to final_video)
+[17:04:30.402] 📹   Wrote 39 frames to positions 0-39
+[17:04:30.436] 🧹 Cleaning up VAE components
+[17:04:30.436] 🔄 Moving VAE from CUDA:0 to CPU (releasing GPU memory)
+[17:04:30.487] 📹   Trimming temporal padding: 47 frames removed (81 → 34)
+[17:04:30.487] 📹   Trimming spatial padding: 1968x1088 → 1962x1080
+[17:04:30.487] 🔄   Moving sample_1 from CUDA:0 to CPU (writing to final_video)
+[17:04:30.532] 📹   Trimming temporal padding: 47 frames removed (81 → 34)
+[17:04:30.533] 📹   Trimming spatial padding: 1968x1088 → 1962x1080
+[17:04:30.533] 🔄   Moving sample_1 from CUDA:0 to CPU (writing to final_video)
+[17:04:30.761] 🧹 VAE model deleted
+[17:04:30.761] ⚡ Phase 3: VAE decoding complete: 108.29s
+[17:04:30.761] ⚡   └─ Decoded batch 1: 107.97s
+[17:04:30.761] ⚡     └─ VAE decode: 106.86s
+[17:04:30.761] ⚡   └─ VAE moved to CPU: 0.30s
+[17:04:30.761] ⚡   └─ (other operations): 0.02s
+[17:04:30.762] 📊 After phase 3 (VAE decoding):
+[17:04:30.762] 📊   [VRAM] 0.03GB allocated / 55.38GB reserved / Peak: 55.56GB / 2.02GB free / 139.80GB total
+[17:04:30.762] 📊   [RAM] 7.31GB process / 214.66GB others / 1793.38GB free / 2015.35GB total
+[17:04:30.762] 📊   Memory changes: VRAM -30.13GB, RAM +0.44GB
+[17:04:30.762] 📊 Resetting VRAM peak memory statistics
+[17:04:30.762]  
+[17:04:30.762]  ━━━━━━━━ Phase 4: Post-processing ━━━━━━━━
+[17:04:30.762] 📹 Post-processing batch 1/1
+[17:04:30.762] 🔄   Moving sample_1 from CPU to CUDA:0 (post-processing)
+[17:04:31.502] 📹   Wrote 34 frames to positions 0-34
+[17:04:31.502] 🧹 Cleaning up VAE components
+[17:04:31.502] 🔄 Moving VAE from CUDA:0 to CPU (releasing GPU memory)
+[17:04:31.535] 📹   Wrote 34 frames to positions 0-34
+[17:04:31.535] 🧹 Cleaning up VAE components
+[17:04:31.535] 🔄 Moving VAE from CUDA:0 to CPU (releasing GPU memory)
+[17:04:31.561] 🧹 VAE model deleted
+[17:04:31.562] ⚡ Phase 3: VAE decoding complete: 105.11s
+[17:04:31.562] ⚡   └─ Decoded batch 1: 105.05s
+[17:04:31.562] ⚡     └─ VAE decode: 104.03s
+[17:04:31.562] ⚡   └─ VAE moved to CPU: 0.05s
+[17:04:31.563] 📊 After phase 3 (VAE decoding):
+[17:04:31.563] 📊   [VRAM] 0.03GB allocated / 48.44GB reserved / Peak: 50.27GB / 9.67GB free / 139.80GB total
+[17:04:31.563] 📊   [RAM] 8.00GB process / 222.89GB others / 1784.46GB free / 2015.35GB total
+[17:04:31.563] 📊   Memory changes: VRAM -31.85GB, RAM +1.19GB
+[17:04:31.563] 📊 Resetting VRAM peak memory statistics
+[17:04:31.563]  
+[17:04:31.563]  ━━━━━━━━ Phase 4: Post-processing ━━━━━━━━
+[17:04:31.563] 📹 Post-processing batch 1/1
+[17:04:31.563] 🔄   Moving sample_1 from CPU to CUDA:0 (post-processing)
+[17:04:31.594] 🧹 VAE model deleted
+[17:04:31.595] ⚡ Phase 3: VAE decoding complete: 108.32s
+[17:04:31.595] ⚡   └─ Decoded batch 1: 108.26s
+[17:04:31.595] ⚡     └─ VAE decode: 107.26s
+[17:04:31.595] ⚡   └─ VAE moved to CPU: 0.05s
+[17:04:31.595] ⚡   └─ (other operations): 0.01s
+[17:04:31.597] 📊 After phase 3 (VAE decoding):
+[17:04:31.597] 📊   [VRAM] 0.03GB allocated / 47.38GB reserved / Peak: 50.27GB / 10.73GB free / 139.80GB total
+[17:04:31.597] 📊   [RAM] 8.03GB process / 223.00GB others / 1784.32GB free / 2015.35GB total
+[17:04:31.597] 📊   Memory changes: VRAM -31.85GB, RAM +1.21GB
+[17:04:31.597] 📊 Resetting VRAM peak memory statistics
+[17:04:31.598]  
+[17:04:31.598]  ━━━━━━━━ Phase 4: Post-processing ━━━━━━━━
+[17:04:31.598] 📹 Post-processing batch 1/1
+[17:04:31.598] 🔄   Moving sample_1 from CPU to CUDA:0 (post-processing)
+[17:04:31.854] 🔄   Moving input_video_1 from CPU to CUDA:0 (color correction)
+[17:04:32.102] 📹   Applying LAB perceptual color transfer
+[17:04:32.400] 🔄   Moving input_video_1 from CPU to CUDA:0 (color correction)
+[17:04:32.469] 📹   LAB color transfer completed (luminance_weight=0.8)
+[17:04:32.469] 🔄   Moving sample_1_final from CUDA:0 to CPU (writing processed result to final_video)
+[17:04:32.575] 📹   Applying LAB perceptual color transfer
+[17:04:32.614] 🔄   Moving input_video_1 from CPU to CUDA:0 (color correction)
+[17:04:32.736] 📹   Applying LAB perceptual color transfer
+[17:04:32.856] 📹   LAB color transfer completed (luminance_weight=0.8)
+[17:04:32.856] 🔄   Moving sample_1_final from CUDA:0 to CPU (writing processed result to final_video)
+[17:04:32.914] 🎬 Output assembled: 39 frames (81 computed with 42 padding + 0 overlap removed), Resolution: 1962x1080px, Channels: RGB
+[17:04:32.915] ⚡ Phase 4: Post-processing complete: 2.15s
+[17:04:32.915] ⚡   └─ Post-processed batch 1: 2.15s
+[17:04:32.915] ⚡     └─ Color correction (lab): 0.37s
+[17:04:32.916] 📊 After phase 4 (Post-processing):
+[17:04:32.916] 📊   [VRAM] 0.03GB allocated / 55.38GB reserved / Peak: 8.05GB / 2.02GB free / 139.80GB total
+[17:04:32.916] 📊   [RAM] 7.45GB process / 231.13GB others / 1776.77GB free / 2015.35GB total
+[17:04:32.916] 📊   Memory changes: RAM +0.14GB
+[17:04:32.916] 📊 Resetting VRAM peak memory statistics
+[17:04:32.989] 🎬 Output assembled: 34 frames (81 computed with 47 padding + 0 overlap removed), Resolution: 1962x1080px, Channels: RGB
+[17:04:32.989] ⚡ Phase 4: Post-processing complete: 1.39s
+[17:04:32.989] ⚡   └─ Post-processed batch 1: 1.39s
+[17:04:32.989] ⚡     └─ Color correction (lab): 0.28s
+[17:04:32.990] 📊 After phase 4 (Post-processing):
+[17:04:32.990] 📊   [VRAM] 0.03GB allocated / 47.38GB reserved / Peak: 7.03GB / 10.73GB free / 139.80GB total
+[17:04:32.990] 📊   [RAM] 8.84GB process / 230.72GB others / 1775.79GB free / 2015.35GB total
+[17:04:32.990] 📊   Memory changes: RAM +0.81GB
+[17:04:32.990] 📊 Resetting VRAM peak memory statistics
+[17:04:33.037] 📹   LAB color transfer completed (luminance_weight=0.8)
+[17:04:33.037] 🔄   Moving sample_1_final from CUDA:0 to CPU (writing processed result to final_video)
+[17:04:33.137] 🎬 Output assembled: 34 frames (81 computed with 47 padding + 0 overlap removed), Resolution: 1962x1080px, Channels: RGB
+[17:04:33.138] ⚡ Phase 4: Post-processing complete: 1.57s
+[17:04:33.138] ⚡   └─ Post-processed batch 1: 1.57s
+[17:04:33.138] ⚡     └─ Color correction (lab): 0.30s
+[17:04:33.139] 📊 After phase 4 (Post-processing):
+[17:04:33.139] 📊   [VRAM] 0.03GB allocated / 48.44GB reserved / Peak: 7.03GB / 9.67GB free / 139.80GB total
+[17:04:33.139] 📊   [RAM] 8.03GB process / 232.04GB others / 1775.28GB free / 2015.35GB total
+[17:04:33.139] 📊   Memory changes: RAM +0.03GB
+[17:04:33.139] 📊 Resetting VRAM peak memory statistics
+[17:04:35.850] 📹   Trimming temporal padding: 50 frames removed (81 → 31)
+[17:04:35.850] 📹   Trimming spatial padding: 1968x1088 → 1962x1080
+[17:04:35.850] 🔄   Moving sample_1 from CUDA:0 to CPU (writing to final_video)
+[17:04:37.229] 📹   Wrote 31 frames to positions 0-31
+[17:04:37.248] 🧹 Cleaning up VAE components
+[17:04:37.248] 🔄 Moving VAE from CUDA:0 to CPU (releasing GPU memory)
+[17:04:37.571] 🧹 VAE model deleted
+[17:04:37.572] ⚡ Phase 3: VAE decoding complete: 114.46s
+[17:04:37.572] ⚡   └─ Decoded batch 1: 114.13s
+[17:04:37.572] ⚡     └─ VAE decode: 112.73s
+[17:04:37.572] ⚡   └─ VAE moved to CPU: 0.30s
+[17:04:37.572] ⚡   └─ (other operations): 0.02s
+[17:04:37.573] 📊 After phase 3 (VAE decoding):
+[17:04:37.573] 📊   [VRAM] 0.03GB allocated / 58.09GB reserved / Peak: 56.19GB / 0.01GB free / 139.80GB total
+[17:04:37.573] 📊   [RAM] 7.15GB process / 262.95GB others / 1745.24GB free / 2015.35GB total
+[17:04:37.573] 📊   Memory changes: VRAM -29.54GB, RAM +0.36GB
+[17:04:37.573] 📊 Resetting VRAM peak memory statistics
+[17:04:37.573]  
+[17:04:37.573]  ━━━━━━━━ Phase 4: Post-processing ━━━━━━━━
+[17:04:37.573] 📹 Post-processing batch 1/1
+[17:04:37.573] 🔄   Moving sample_1 from CPU to CUDA:0 (post-processing)
+[17:04:38.452] 🔄   Moving input_video_1 from CPU to CUDA:0 (color correction)
+[17:04:38.586] 📹   Applying LAB perceptual color transfer
+[17:04:38.868] 📹   LAB color transfer completed (luminance_weight=0.8)
+[17:04:38.868] 🔄   Moving sample_1_final from CUDA:0 to CPU (writing processed result to final_video)
+[17:04:39.211] 🎬 Output assembled: 31 frames (81 computed with 50 padding + 0 overlap removed), Resolution: 1962x1080px, Channels: RGB
+[17:04:39.211] ⚡ Phase 4: Post-processing complete: 1.64s
+[17:04:39.211] ⚡   └─ Post-processed batch 1: 1.64s
+[17:04:39.211] ⚡     └─ Color correction (lab): 0.28s
+[17:04:39.212] 📊 After phase 4 (Post-processing):
+[17:04:39.212] 📊   [VRAM] 0.03GB allocated / 58.09GB reserved / Peak: 6.41GB / 0.01GB free / 139.80GB total
+[17:04:39.212] 📊   [RAM] 7.30GB process / 272.06GB others / 1735.99GB free / 2015.35GB total
+[17:04:39.212] 📊   Memory changes: RAM +0.15GB
+[17:04:39.212] 📊 Resetting VRAM peak memory statistics

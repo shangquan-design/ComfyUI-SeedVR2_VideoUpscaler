@@ -54,6 +54,103 @@ from .types import (
 from ....optimization.memory_manager import retry_on_oom
 
 logger = get_logger(__name__)  # pylint: disable=invalid-name
+import torch
+from flash_attn import flash_attn_func
+
+class FlashAttnProcessor:
+    """
+    Works with diffusers.models.attention_processor.Attention by overriding the attention computation.
+    Only supports self-attention (no encoder_hidden_states) for now, which matches most VAE blocks.
+
+    Assumptions:
+      - hidden_states is (B, S, C) OR (B, C, H, W) or (B, C, T, H, W) depending on upstream.
+      - Attention module provides to_q/to_k/to_v/to_out and head_to_batch_dim/batch_to_head_dim helpers.
+    """
+    def __init__(self, force_contiguous: bool = True):
+        self.force_contiguous = force_contiguous
+
+    def __call__(
+        self,
+        attn,  # diffusers Attention module
+        hidden_states: torch.Tensor,
+        encoder_hidden_states: torch.Tensor | None = None,
+        attention_mask: torch.Tensor | None = None,
+        temb: torch.Tensor | None = None,
+        **kwargs,
+    ):
+        # ---- Guardrails: keep it simple for VAE self-attn ----
+        if encoder_hidden_states is not None:
+            raise NotImplementedError("FlashAttnProcessor here only supports self-attention (encoder_hidden_states=None).")
+        if attention_mask is not None:
+            # flash_attn_func doesn't take arbitrary masks (unless you go varlen + block mask variants).
+            raise NotImplementedError("attention_mask is not supported in this simple FlashAttnProcessor.")
+
+        # diffusers Attention sometimes gets BCHW / BCTHW, but it usually flattens before calling processor.
+        # Still, handle it robustly.
+        orig_ndim = hidden_states.ndim
+        if orig_ndim == 4:
+            # (B,C,H,W) -> (B, H*W, C)
+            b, c, h, w = hidden_states.shape
+            hidden_states = hidden_states.permute(0, 2, 3, 1).reshape(b, h * w, c)
+        elif orig_ndim == 5:
+            # (B,C,T,H,W) -> (B, T*H*W, C)
+            b, c, t, h, w = hidden_states.shape
+            hidden_states = hidden_states.permute(0, 2, 3, 4, 1).reshape(b, t * h * w, c)
+        elif orig_ndim != 3:
+            raise ValueError(f"Unsupported hidden_states ndim={orig_ndim}")
+
+        # ---- Project QKV using the Attention module weights ----
+        # hidden_states: (B, S, C)
+        q = attn.to_q(hidden_states)
+        k = attn.to_k(hidden_states)
+        v = attn.to_v(hidden_states)
+
+        # ---- reshape to FlashAttention layout: (B, S, nheads, head_dim) ----
+        b, s, _ = q.shape
+        nheads = attn.heads
+        head_dim = q.shape[-1] // nheads
+        q = q.view(b, s, nheads, head_dim)
+        k = k.view(b, s, nheads, head_dim)
+        v = v.view(b, s, nheads, head_dim)
+
+        # ---- dtype + contiguity ----
+        # prefer fp16/bf16 for flashattn. avoid forcing half() if model runs bf16.
+        if q.dtype not in (torch.float16, torch.bfloat16):
+            q = q.to(torch.float16)
+            k = k.to(torch.float16)
+            v = v.to(torch.float16)
+
+        if self.force_contiguous:
+            q = q.contiguous()
+            k = k.contiguous()
+            v = v.contiguous()
+
+        # ---- FlashAttention ----
+        # out: (B, S, nheads, head_dim)
+        out = flash_attn_func(q, k, v, dropout_p=0.0, causal=False, softmax_scale=None)
+
+        # ---- merge heads back and output proj ----
+        out = out.reshape(b, s, nheads * head_dim)
+        out = attn.to_out[0](out)  # Linear
+        out = attn.to_out[1](out)  # Dropout (often Identity)
+
+        # ---- residual / rescale (diffusers Attention expects processor to return post-attn states,
+        #      but residual connection is often inside Attention.forward depending on version)
+        # safest: mimic diffusers' "residual_connection" behavior if present.
+        if getattr(attn, "residual_connection", False):
+            out = out + hidden_states
+
+        rescale = getattr(attn, "rescale_output_factor", None)
+        if rescale is not None:
+            out = out / rescale
+
+        # ---- reshape back ----
+        if orig_ndim == 4:
+            out = out.view(b, h, w, -1).permute(0, 3, 1, 2).contiguous()
+        elif orig_ndim == 5:
+            out = out.view(b, t, h, w, -1).permute(0, 4, 1, 2, 3).contiguous()
+
+        return out
 
 class Upsample3D(Upsample2D):
     """A 3D upsampling layer with an optional convolution."""
@@ -630,6 +727,8 @@ class UNetMidBlock3D(nn.Module):
                         _from_deprecated_attn_block=True,
                     )
                 )
+                #for attn_ in attentions:
+                #    attn_.set_processor(FlashAttnProcessor())
             else:
                 attentions.append(None)
 

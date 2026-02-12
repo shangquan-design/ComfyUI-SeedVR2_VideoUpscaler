@@ -133,6 +133,92 @@ from src.core.generation_phases import (
 from src.utils.debug import Debug
 from src.optimization.memory_manager import clear_memory, get_gpu_backend, is_cuda_available
 debug = Debug(enabled=False)  # Will be enabled via --debug CLI flag
+from dataclasses import dataclass, field
+from contextlib import contextmanager
+
+def _is_cuda_device_name(dev: str) -> bool:
+    return isinstance(dev, str) and dev.startswith("cuda") and torch.cuda.is_available()
+
+def _cuda_sync_if_needed(enable: bool):
+    if enable and torch.cuda.is_available():
+        torch.cuda.synchronize()
+
+def _get_cuda_peak_gb() -> Tuple[float, float]:
+    if not torch.cuda.is_available():
+        return 0.0, 0.0
+    alloc = torch.cuda.max_memory_allocated() / (1024 ** 3)
+    rsv   = torch.cuda.max_memory_reserved() / (1024 ** 3)
+    return float(alloc), float(rsv)
+
+@dataclass
+class PerfStats:
+    name: str
+    stages: Dict[str, float] = field(default_factory=dict)  # seconds
+    peak_alloc_gb: float = 0.0
+    peak_reserved_gb: float = 0.0
+    frames: int = 0
+
+    def add_time(self, stage: str, dt: float):
+        self.stages[stage] = self.stages.get(stage, 0.0) + float(dt)
+
+    def update_peak(self, alloc_gb: float, reserved_gb: float):
+        self.peak_alloc_gb = max(self.peak_alloc_gb, float(alloc_gb))
+        self.peak_reserved_gb = max(self.peak_reserved_gb, float(reserved_gb))
+
+    def merge_max(self, other: "PerfStats"):
+        # 多 GPU：阶段耗时用 max 更符合“墙钟时间”（并行）
+        for k, v in other.stages.items():
+            self.stages[k] = max(self.stages.get(k, 0.0), float(v))
+        self.update_peak(other.peak_alloc_gb, other.peak_reserved_gb)
+        self.frames = max(self.frames, other.frames)
+
+@contextmanager
+def stage_timer(perf: Optional[PerfStats], stage: str, sync_cuda: bool):
+    t0 = time.perf_counter()
+    _cuda_sync_if_needed(sync_cuda)
+    try:
+        yield
+    finally:
+        _cuda_sync_if_needed(sync_cuda)
+        dt = time.perf_counter() - t0
+        if perf is not None:
+            perf.add_time(stage, dt)
+
+class PerfAggregator:
+    def __init__(self):
+        self.items: List[PerfStats] = []
+
+    def add(self, s: PerfStats):
+        self.items.append(s)
+
+    def summary(self) -> Dict[str, Any]:
+        if not self.items:
+            return {}
+        n = len(self.items)
+        stage_keys = sorted({k for it in self.items for k in it.stages.keys()})
+        mean_stages = {k: sum(it.stages.get(k, 0.0) for it in self.items) / n for k in stage_keys}
+        max_alloc = max(it.peak_alloc_gb for it in self.items)
+        max_rsv = max(it.peak_reserved_gb for it in self.items)
+        total_frames = sum(it.frames for it in self.items)
+        return {
+            "n": n,
+            "mean_stages": mean_stages,
+            "max_alloc_gb": max_alloc,
+            "max_reserved_gb": max_rsv,
+            "total_frames": total_frames,
+        }
+
+    def print(self, debug: Debug):
+        s = self.summary()
+        if not s:
+            return
+        debug.log("", category="none", force=True)
+        debug.log("=========== [Profiling Summary: Mean over files] ===========", category="timing", force=True)
+        debug.log(f"files={s['n']}, total_frames={s['total_frames']}", category="timing", force=True)
+        for k in sorted(s["mean_stages"].keys()):
+            debug.log(f"mean {k:12s}: {s['mean_stages'][k]:.4f} s", category="timing", force=True)
+        debug.log(f"max peak_alloc={s['max_alloc_gb']:.2f} GB | max peak_reserved={s['max_reserved_gb']:.2f} GB",
+                  category="timing", force=True)
 
 
 # =============================================================================
@@ -441,6 +527,7 @@ def process_single_file(input_path: str, args: argparse.Namespace, device_list: 
     Returns:
         Number of frames written to output
     """
+    perf = PerfStats(name=Path(input_path).name)
     input_type = get_input_type(input_path)
     
     if input_type == "unknown":
@@ -521,13 +608,14 @@ def process_single_file(input_path: str, args: argparse.Namespace, device_list: 
             result = _gpu_processing(None, device_list, args, video_info=video_info)
             
             # Save result
-            if is_png:
-                save_frames_to_image(result, output_path, base_name)
-            else:
-                video_writer = save_frames_to_video(result, output_path, fps, 
-                    video_backend=args.video_backend, use_10bit=args.use_10bit)
-                if video_writer is not None:
-                    video_writer.release()
+            with stage_timer(perf, "video_save", sync_cuda=False):
+                if is_png:
+                    save_frames_to_image(result, output_path, base_name)
+                else:
+                    video_writer = save_frames_to_video(result, output_path, fps, 
+                        video_backend=args.video_backend, use_10bit=args.use_10bit)
+                    if video_writer is not None:
+                        video_writer.release()
             
             frames_written = result.shape[0]
         
@@ -550,12 +638,21 @@ def process_single_file(input_path: str, args: argparse.Namespace, device_list: 
                 chunk_count += 1
                 
                 # Save output
-                if is_png:
-                    save_frames_to_image(result, output_path, base_name, start_index=frames_written)
-                else:
-                    video_writer = save_frames_to_video(result, output_path, fps, writer=video_writer,
-                        video_backend=args.video_backend, use_10bit=args.use_10bit)
-                
+                with stage_timer(perf, "total_infer", sync_cuda=False):
+                    result, perf_workers = _gpu_processing(None, device_list, args, video_info=video_info, return_perf=True)
+
+                if perf_workers is not None:
+                    perf.merge_max(perf_workers)
+
+                with stage_timer(perf, "video_save", sync_cuda=False):
+                    if is_png:
+                        save_frames_to_image(result, output_path, base_name, start_index=frames_written)
+                    else:
+                        video_writer = save_frames_to_video(result, output_path, fps, writer=video_writer,
+                            video_backend=args.video_backend, use_10bit=args.use_10bit)
+                        if video_writer is not None:
+                            video_writer.release()
+
                 frames_written += result.shape[0]
                 del result
             
@@ -572,7 +669,8 @@ def process_single_file(input_path: str, args: argparse.Namespace, device_list: 
                 debug.log(f"Streaming complete: {frames_written} frames in {chunk_idx} chunks", category="success", force=True)
         
         debug.log(f"Output saved to: {output_path}", category="file", force=True)
-        return frames_written
+        perf.frames = int(frames_written)
+        return frames_written, perf
     
     # === IMAGE PROCESSING ===
     frames_tensor, _ = extract_frames_from_image(input_path)
@@ -630,7 +728,8 @@ def _stream_video_chunks(
     log_progress: bool = False,
     total_chunks: int = 0,
     cleanup_timer_name: Optional[str] = None,
-    log_prefix: str = ""
+    log_prefix: str = "",
+    perf: Optional[PerfStats] = None
 ) -> Generator[torch.Tensor, None, None]:
     """
     Generator that streams and processes video chunks.
@@ -698,7 +797,8 @@ def _stream_video_chunks(
             args=chunk_args,
             device_id=device_id,
             debug=debug,
-            runner_cache=runner_cache
+            runner_cache=runner_cache,
+            perf=perf,
         )
         
         # Remove context frames from output
@@ -833,7 +933,8 @@ def _process_frames_core(
     args: argparse.Namespace,
     device_id: str,
     debug: Debug,
-    runner_cache: Optional[Dict[str, Any]] = None
+    runner_cache: Optional[Dict[str, Any]] = None,
+    perf: Optional[PerfStats] = None
 ) -> torch.Tensor:
     """
     Core frame processing logic shared between worker and direct processing.
@@ -854,7 +955,11 @@ def _process_frames_core(
     # Determine platform and convert device IDs to full names
     platform_type = get_gpu_backend()
     inference_device = _device_id_to_name(device_id, platform_type)
-    
+    sync_cuda = _is_cuda_device_name(inference_device)
+    if sync_cuda:
+        _cuda_sync_if_needed(True)
+        torch.cuda.reset_peak_memory_stats()
+
     # Parse offload devices (with caching defaults)
     cache_dit = args.cache_dit if runner_cache is not None else False
     cache_vae = args.cache_vae if runner_cache is not None else False
@@ -864,89 +969,91 @@ def _process_frames_core(
     tensor_offload = _parse_offload_device(args.tensor_offload_device, platform_type, False)
     
     # Setup or reuse generation context
-    if runner_cache is not None and 'ctx' in runner_cache:
-        ctx = runner_cache['ctx']
-        # Clear previous run data but keep device config
-        keys_to_keep = {'dit_device', 'vae_device', 'dit_offload_device', 
-                       'vae_offload_device', 'tensor_offload_device', 'compute_dtype'}
-        for key in list(ctx.keys()):
-            if key not in keys_to_keep:
-                del ctx[key]
-    else:
-        ctx = setup_generation_context(
-            dit_device=inference_device,
-            vae_device=inference_device,
-            dit_offload_device=dit_offload,
-            vae_offload_device=vae_offload,
-            tensor_offload_device=tensor_offload,
-            debug=debug
+    with stage_timer(perf, "model_init", sync_cuda):
+        if runner_cache is not None and 'ctx' in runner_cache:
+            ctx = runner_cache['ctx']
+            # Clear previous run data but keep device config
+            keys_to_keep = {'dit_device', 'vae_device', 'dit_offload_device', 
+                           'vae_offload_device', 'tensor_offload_device', 'compute_dtype'}
+            for key in list(ctx.keys()):
+                if key not in keys_to_keep:
+                    del ctx[key]
+        else:
+            ctx = setup_generation_context(
+                dit_device=inference_device,
+                vae_device=inference_device,
+                dit_offload_device=dit_offload,
+                vae_offload_device=vae_offload,
+                tensor_offload_device=tensor_offload,
+                debug=debug
+            )
+            if runner_cache is not None:
+                runner_cache['ctx'] = ctx
+        
+        # Build torch compile args
+        torch_compile_args_dit = None
+        torch_compile_args_vae = None
+        if args.compile_dit:
+            torch_compile_args_dit = {
+                "backend": args.compile_backend,
+                "mode": args.compile_mode,
+                "fullgraph": args.compile_fullgraph,
+                "dynamic": args.compile_dynamic,
+                "dynamo_cache_size_limit": args.compile_dynamo_cache_size_limit,
+                "dynamo_recompile_limit": args.compile_dynamo_recompile_limit,
+            }
+        if args.compile_vae:
+            torch_compile_args_vae = {
+                "backend": args.compile_backend,
+                "mode": args.compile_mode,
+                "fullgraph": args.compile_fullgraph,
+                "dynamic": args.compile_dynamic,
+                "dynamo_cache_size_limit": args.compile_dynamo_cache_size_limit,
+                "dynamo_recompile_limit": args.compile_dynamo_recompile_limit,
+            }
+        
+        # Prepare runner with caching support
+        model_dir = args.model_dir if args.model_dir is not None else f"./models/{SEEDVR2_FOLDER_NAME}"
+        
+        # Use fixed IDs for CLI caching when enabled
+        dit_id = "cli_dit" if cache_dit else None
+        vae_id = "cli_vae" if cache_vae else None
+        
+        runner, cache_context = prepare_runner(
+            dit_model=args.dit_model,
+            vae_model=DEFAULT_VAE,
+            model_dir=model_dir,
+            debug=debug,
+            ctx=ctx,
+            dit_cache=cache_dit,
+            vae_cache=cache_vae,
+            dit_id=dit_id,
+            vae_id=vae_id,
+            block_swap_config={
+                'blocks_to_swap': args.blocks_to_swap,
+                'swap_io_components': args.swap_io_components,
+                'offload_device': dit_offload,
+            },
+            encode_tiled=args.vae_encode_tiled,
+            encode_tile_size=(args.vae_encode_tile_size, args.vae_encode_tile_size),
+            encode_tile_overlap=(args.vae_encode_tile_overlap, args.vae_encode_tile_overlap),
+            decode_tiled=args.vae_decode_tiled,
+            decode_tile_size=(args.vae_decode_tile_size, args.vae_decode_tile_size),
+            decode_tile_overlap=(args.vae_decode_tile_overlap, args.vae_decode_tile_overlap),
+            tile_debug=args.tile_debug.lower() if args.tile_debug else "false",
+            attention_mode=args.attention_mode,
+            torch_compile_args_dit=torch_compile_args_dit,
+            torch_compile_args_vae=torch_compile_args_vae
         )
+        
+        ctx['cache_context'] = cache_context
+
         if runner_cache is not None:
-            runner_cache['ctx'] = ctx
+            runner_cache['runner'] = runner
     
-    # Build torch compile args
-    torch_compile_args_dit = None
-    torch_compile_args_vae = None
-    if args.compile_dit:
-        torch_compile_args_dit = {
-            "backend": args.compile_backend,
-            "mode": args.compile_mode,
-            "fullgraph": args.compile_fullgraph,
-            "dynamic": args.compile_dynamic,
-            "dynamo_cache_size_limit": args.compile_dynamo_cache_size_limit,
-            "dynamo_recompile_limit": args.compile_dynamo_recompile_limit,
-        }
-    if args.compile_vae:
-        torch_compile_args_vae = {
-            "backend": args.compile_backend,
-            "mode": args.compile_mode,
-            "fullgraph": args.compile_fullgraph,
-            "dynamic": args.compile_dynamic,
-            "dynamo_cache_size_limit": args.compile_dynamo_cache_size_limit,
-            "dynamo_recompile_limit": args.compile_dynamo_recompile_limit,
-        }
-    
-    # Prepare runner with caching support
-    model_dir = args.model_dir if args.model_dir is not None else f"./models/{SEEDVR2_FOLDER_NAME}"
-    
-    # Use fixed IDs for CLI caching when enabled
-    dit_id = "cli_dit" if cache_dit else None
-    vae_id = "cli_vae" if cache_vae else None
-    
-    runner, cache_context = prepare_runner(
-        dit_model=args.dit_model,
-        vae_model=DEFAULT_VAE,
-        model_dir=model_dir,
-        debug=debug,
-        ctx=ctx,
-        dit_cache=cache_dit,
-        vae_cache=cache_vae,
-        dit_id=dit_id,
-        vae_id=vae_id,
-        block_swap_config={
-            'blocks_to_swap': args.blocks_to_swap,
-            'swap_io_components': args.swap_io_components,
-            'offload_device': dit_offload,
-        },
-        encode_tiled=args.vae_encode_tiled,
-        encode_tile_size=(args.vae_encode_tile_size, args.vae_encode_tile_size),
-        encode_tile_overlap=(args.vae_encode_tile_overlap, args.vae_encode_tile_overlap),
-        decode_tiled=args.vae_decode_tiled,
-        decode_tile_size=(args.vae_decode_tile_size, args.vae_decode_tile_size),
-        decode_tile_overlap=(args.vae_decode_tile_overlap, args.vae_decode_tile_overlap),
-        tile_debug=args.tile_debug.lower() if args.tile_debug else "false",
-        attention_mode=args.attention_mode,
-        torch_compile_args_dit=torch_compile_args_dit,
-        torch_compile_args_vae=torch_compile_args_vae
-    )
-    
-    ctx['cache_context'] = cache_context
-    if runner_cache is not None:
-        runner_cache['runner'] = runner
-    
-    # Preload text embeddings before Phase 1 to avoid sync stall in Phase 2
-    ctx['text_embeds'] = load_text_embeddings(script_directory, ctx['dit_device'], ctx['compute_dtype'], debug)
-    debug.log("Loaded text embeddings for DiT", category="dit")
+        # Preload text embeddings before Phase 1 to avoid sync stall in Phase 2
+        ctx['text_embeds'] = load_text_embeddings(script_directory, ctx['dit_device'], ctx['compute_dtype'], debug)
+        debug.log("Loaded text embeddings for DiT", category="dit")
     
     # Compute generation info and log start (handles prepending internally)
     frames_tensor, gen_info = compute_generation_info(
@@ -1001,6 +1108,11 @@ def _process_frames_core(
         batch_size=args.batch_size
     )
     
+    if perf is not None and sync_cuda:
+        _cuda_sync_if_needed(True)
+        a, r = _get_cuda_peak_gb()
+        perf.update_peak(a, r)
+
     result_tensor = ctx['final_video']
     
     # Convert to CPU and compatible dtype
@@ -1008,7 +1120,7 @@ def _process_frames_core(
         result_tensor = result_tensor.cpu()
     if result_tensor.dtype in (torch.bfloat16, torch.float8_e4m3fn, torch.float8_e5m2):
         result_tensor = result_tensor.to(torch.float32)
-    
+   
     return result_tensor
 
 
@@ -1040,6 +1152,8 @@ def _worker_process(
         video_info: Optional dict with 'video_path', 'start_frame', 'end_frame'
                    for video streaming mode
     """
+    perf = PerfStats(name=f"worker{proc_idx}")
+
     # Create debug instance for this worker
     worker_debug = Debug(enabled=shared_args["debug"])
     
@@ -1093,11 +1207,12 @@ def _worker_process(
             args=args,
             device_id="0",
             debug=worker_debug,
-            runner_cache=None
+            runner_cache=None,
+            perf=perf
         )
     
     # Share tensor memory for efficient cross-process transfer (avoids pickling large arrays)
-    return_queue.put((proc_idx, result_tensor.share_memory_()))
+    return_queue.put((proc_idx, result_tensor.share_memory_(), perf))
     
     # Wait for parent to copy shared tensors before exiting
     # (shared memory requires creating process to stay alive during access)
@@ -1128,7 +1243,8 @@ def _gpu_processing(
     frames_tensor: Optional[torch.Tensor],
     device_list: List[str], 
     args: argparse.Namespace,
-    video_info: Optional[Dict[str, Any]] = None
+    video_info: Optional[Dict[str, Any]] = None,
+    return_perf: bool = False
 ) -> torch.Tensor:
     """
     Orchestrate multi-GPU parallel video upscaling with temporal overlap blending.
@@ -1225,11 +1341,21 @@ def _gpu_processing(
     # Collect results before joining to prevent deadlock
     # Tensors arrive via shared memory - copy to numpy while workers still alive
     results_np = [None] * num_devices
+    results_perf: List[Optional[PerfStats]] = [None] * num_devices
+    
     collected = 0
     while collected < num_devices:
-        proc_idx, result_tensor = return_queue.get()
+        proc_idx, result_tensor, perf = return_queue.get()
         results_np[proc_idx] = result_tensor.numpy()
+        results_perf[proc_idx] = perf
         collected += 1
+
+    merged_perf = None
+    if return_perf:
+        merged_perf = PerfStats(name="workers_merged")
+        for pstat in results_perf:
+            if pstat is not None:
+                merged_perf.merge_max(pstat)
     
     # Release workers now that shared tensors are copied
     done_barrier.wait()
@@ -1284,7 +1410,8 @@ def _gpu_processing(
         else:
             debug.log(f"prepend_frames ({args.prepend_frames}) >= total frames ({result_tensor.shape[0]}), skipping removal", 
                      level="WARNING", category="generation", force=True)
-    
+    if return_perf:
+        return result_tensor, merged_perf
     return result_tensor
 
 
@@ -1511,6 +1638,7 @@ def main() -> None:
     Raises:
         SystemExit: On argument validation failure or processing error
     """
+    perf_agg = PerfAggregator()
     # Parse arguments
     args = parse_arguments()
 
@@ -1640,11 +1768,17 @@ def main() -> None:
                                    input_type=get_input_type(file_path), from_directory=True)
                 
                 # Process with explicit output path and runner cache
-                frames = process_single_file(file_path, args, device_list, output_path, 
+                frames, perf = process_single_file(file_path, args, device_list, output_path, 
                                             format_auto_detected=format_auto_detected,
                                             runner_cache=runner_cache)
                 total_frames_processed += frames
-                
+                perf_agg.add(perf)
+                debug.log("", category="none", force=True)
+                debug.log(f"[Perf] {perf.name}", category="timing", force=True)
+                for k in sorted(perf.stages.keys()):
+                    debug.log(f"  {k:12s}: {perf.stages[k]:.4f} s", category="timing", force=True)
+                debug.log(f"  peak_alloc={perf.peak_alloc_gb:.2f} GB | peak_reserved={perf.peak_reserved_gb:.2f} GB",
+                          category="timing", force=True)
                 # Restore original format
                 args.output_format = original_format
 
@@ -1676,11 +1810,17 @@ def main() -> None:
                         category="tip", force=True
                     )
             
-            frames = process_single_file(args.input, args, device_list, args.output,
+            frames, perf = process_single_file(args.input, args, device_list, args.output,
                                         format_auto_detected=format_auto_detected,
                                         runner_cache=runner_cache)
             total_frames_processed += frames
-        
+            perf_agg.add(perf)
+            debug.log("", category="none", force=True)
+            debug.log(f"[Perf] {perf.name}", category="timing", force=True)
+            for k in sorted(perf.stages.keys()):
+                debug.log(f"  {k:12s}: {perf.stages[k]:.4f} s", category="timing", force=True)
+            debug.log(f"  peak_alloc={perf.peak_alloc_gb:.2f} GB | peak_reserved={perf.peak_reserved_gb:.2f} GB",
+                        category="timing", force=True)
         else:
             debug.log(f"Unsupported input type: {args.input}", level="ERROR", category="file", force=True)
             sys.exit(1)
@@ -1707,6 +1847,7 @@ def main() -> None:
 
         # print footer
         debug.print_footer()
+    perf_agg.print(debug)
 
 if __name__ == "__main__":
     main()
